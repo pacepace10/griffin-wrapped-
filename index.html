@@ -1635,13 +1635,17 @@ const J={chapters:{},reduced,later,
    and every animation stay exactly as they were. Text (web fonts) and anything listed in `keep` stay live on top. */
 const BAKES=[];
 function bake(svg,o){const p=new Promise(res=>bake1(svg,o||{},res));BAKES.push(p);return p}
-function bake1(svg,{k=1,keep=''},done){setTimeout(done,4000);
-  if(!svg||svg.__baked||!svg.viewBox||!svg.viewBox.baseVal)return done();svg.__baked=1;
+function bake1(svg,{k=1,keep='',group='',stop=''},done){setTimeout(done,4000);
+  const box=svg&&(group?svg.querySelector(group):svg);
+  if(!box||box.__baked||!svg.viewBox||!svg.viewBox.baseVal)return done();box.__baked=1;
   const NS='http://www.w3.org/2000/svg',vb=svg.viewBox.baseVal,w=svg.clientWidth,h=svg.clientHeight;if(!w||!h||!vb.width)return done();
   const sc=Math.min(3,Math.max(1,devicePixelRatio||1))*k*Math.max(w/vb.width,h/vb.height),f=Math.min(1,1600/Math.max(vb.width*sc,vb.height*sc)),W=Math.ceil(vb.width*sc*f),H=Math.ceil(vb.height*sc*f);
   const isKeep=e=>e.tagName==='defs'||e.tagName==='text'||(keep&&e.matches(keep));
-  const kids=[...svg.children].filter(e=>!isKeep(e));if(!kids.length)return done();
+  const all=[...box.children],end=stop?all.findIndex(e=>e.matches(stop)):-1,run=end<0?all:all.slice(0,end),kids=run.filter(e=>!isKeep(e));if(!kids.length)return done();
+  const keepIdx=new Set(kids.map(e=>all.indexOf(e)));
   const clone=svg.cloneNode(true);clone.setAttribute('xmlns',NS);clone.setAttribute('width',W);clone.setAttribute('height',H);clone.removeAttribute('class');clone.removeAttribute('style');
+  {const cbox=group?clone.querySelector(group):clone;[...cbox.children].forEach((e,i)=>{if(!keepIdx.has(i)&&e.tagName!=='defs')e.remove()});
+   if(group){cbox.removeAttribute('transform');[...clone.children].forEach(e=>{if(e.tagName!=='defs'&&e!==cbox&&!e.contains(cbox))e.remove()})}}
   clone.querySelectorAll('text').forEach(t=>t.remove());if(keep)clone.querySelectorAll(keep).forEach(t=>t.remove());
   // copy in shared defs the picture points at (the football symbol and its gradients live in the page's sprite)
   const need=new Set(),scan=el=>{el.querySelectorAll('*').forEach(e=>{for(const a of e.attributes){const v=a.value;let m;
@@ -1654,7 +1658,7 @@ function bake1(svg,{k=1,keep=''},done){setTimeout(done,4000);
   img.onload=()=>{try{const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(img,0,0,W,H);
       c.toBlob(b=>{if(!b)return done();const im=document.createElementNS(NS,'image');im.setAttribute('x',vb.x);im.setAttribute('y',vb.y);im.setAttribute('width',vb.width);im.setAttribute('height',vb.height);
         im.setAttribute('preserveAspectRatio','none');const src=URL.createObjectURL(b);
-        const swap=()=>{svg.insertBefore(im,kids[0]);kids.forEach(e=>e.remove());svg.classList.add('baked');done()};
+        const swap=()=>{box.insertBefore(im,kids[0]);kids.forEach(e=>e.remove());svg.classList.add('baked');done()};
         const pre=new Image();pre.onload=swap;pre.onerror=done;pre.src=src;im.setAttribute('href',src)},'image/png')}catch(e){done()/* tainted or unsupported: keep the live SVG */}};img.onerror=done;
   img.src=url}
 window.J=J;
@@ -1917,7 +1921,10 @@ function kPlay(){kReset();kDone=false;kOn=true;$('#kab').classList.add('playing'
 $('#kab').addEventListener('click',e=>{e.stopPropagation();if(kDone)kPlay()});
 
 J.ch('tutorial',{
-  init(el){kReset();gsap.from(el.querySelectorAll('.mo,.trend,h2,#kab,.small'),{y:40,opacity:0,stagger:.08,duration:.7,ease:'power3.out',scrollTrigger:{trigger:el,start:'top 75%'}})},
+  init(el){kReset();
+    // the tutorial camera zooms the whole drawing: its static pitch, stand and goal become one bitmap so each zoom frame is a cheap image scale
+    J.bake(document.getElementById('kabsvg'),{group:'#kcam',stop:'#kgk',k:1.4});
+    gsap.from(el.querySelectorAll('.mo,.trend,h2,#kab,.small'),{y:40,opacity:0,stagger:.08,duration:.7,ease:'power3.out',scrollTrigger:{trigger:el,start:'top 75%'}})},
   enter(){kReset()},
   leave(){kOn=false;cancelAnimationFrame(kRaf);T.forEach(clearTimeout);T.length=0}});
 
