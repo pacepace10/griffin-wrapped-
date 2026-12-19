@@ -54,15 +54,16 @@ img{display:block;max-width:100%}
 /* route */
 main{position:relative;z-index:2}
 #routewrap{position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:1;overflow:visible}
-#routewrap svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
-#rbase{fill:none;stroke:#ffffff2e;stroke-width:3;stroke-dasharray:10 9;stroke-linecap:round}
+#routewrap svg{position:absolute;overflow:visible}
+.rbase{fill:none;stroke:#ffffff2e;stroke-width:3;stroke-dasharray:10 9;stroke-linecap:round}
 .rprog{fill:none;stroke:var(--gold);stroke-width:4.5;stroke-linecap:round;transition:stroke-dashoffset .9s ease}.rglow{fill:none;stroke:#e7bf6b40;stroke-width:12;stroke-linecap:round;transition:stroke-dashoffset .9s ease}
 
 .ch.off .anim{animation-play-state:paused!important}.ch.off .loop{animation:none!important}
 .rmark rect{fill:#101c33;stroke:var(--gold);stroke-width:1.5}
 .rmark text{font:400 12px Anton,sans-serif;fill:#fff;letter-spacing:1px}
 .rmark.hit rect{fill:var(--gold)}.rmark.hit text{fill:#1a1208}
-#jball{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;z-index:3;pointer-events:none}
+#jball{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;z-index:1;pointer-events:none}
+#jball img{position:absolute;left:-14px;top:-14px;width:62px;height:62px;display:block}
 #jball svg{filter:drop-shadow(0 6px 6px #0008)}
 #jball svg{width:100%;height:100%;display:block}
 #jtrail{position:absolute;inset:0;pointer-events:none}
@@ -750,7 +751,7 @@ body.loading #ap{opacity:0}
   <div id="form" aria-hidden="true"></div>
 </header>
 <main id="main">
-  <div id="routewrap" aria-hidden="true"><svg id="route"><path id="rbase"/><g id="rsegs"></g><g id="rmarks"></g></svg><div id="jball"><svg viewBox="0 0 100 100"><use href="#bl"/></svg></div></div>
+  <div id="routewrap" aria-hidden="true"></div><div id="jball" aria-hidden="true"><svg viewBox="0 0 100 100"><use href="#bl"/></svg></div>
   <section class="ch" id="intro" data-theme="#0b0f1f" data-month="KICK-OFF">
     <div class="lights"><i></i><i></i></div>
     <div class="in">
@@ -1540,7 +1541,8 @@ body.loading #ap{opacity:0}
 <script>
 gsap.registerPlugin(ScrollTrigger);ScrollTrigger.config({limitCallbacks:false,ignoreMobileResize:true});gsap.ticker.lagSmoothing(500,33);
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+let MUTE=false;// true while a scene is fast-forwarded silently (reader arrived below it)
+const buzz=ms=>{if(MUTE)return;try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let timers=[];const later=(f,ms)=>{const t=setTimeout(f,ms);timers.push(t);return t};
 /* ---------- sound ---------- */
@@ -1550,7 +1552,7 @@ function initAudio(){if(ac)return;try{ac=new(window.AudioContext||window.webkitA
   const len=ac.sampleRate*2;noise=ac.createBuffer(1,len,ac.sampleRate);const d=noise.getChannelData(0);for(let k=0;k<len;k++)d[k]=Math.random()*2-1;
   const src=ac.createBufferSource();src.buffer=noise;src.loop=true;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=900;bp.Q.value=.6;
   crowd=ac.createGain();crowd.gain.value=.05;src.connect(bp).connect(crowd).connect(master);src.start()}
-const ok=()=>ac&&soundOn;
+const ok=()=>ac&&soundOn&&!MUTE;
 function env(g,t0,a,peak,dec){g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(peak,t0+a);g.gain.exponentialRampToValueAtTime(0.0001,t0+a+dec)}
 function kickDrum(t0,v=.9){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(140,t0);o.frequency.exponentialRampToValueAtTime(42,t0+.18);env(g,t0,.004,v,.25);o.connect(g).connect(master);o.start(t0);o.stop(t0+.3)}
 function nz(t0,type,f,v,dec,q=1){const s=ac.createBufferSource();s.buffer=noise;const h=ac.createBiquadFilter();h.type=type;h.frequency.value=f;h.Q.value=q;const g=ac.createGain();env(g,t0,.003,v,dec);s.connect(h).connect(g).connect(master);s.start(t0,Math.random());s.stop(t0+dec+.05);return h}
@@ -1575,8 +1577,8 @@ function setSound(on){soundOn=on;const b=$('#snd');b.textContent=on?'Sound on':'
 $('#snd').addEventListener('click',()=>setSound(!soundOn));
 $('#snd2').addEventListener('click',()=>setSound(!soundOn));
 function pulse(){}
-function shake(){buzz(60);if(reduced)return;const y=innerHeight/2,c=CH.find(c=>{const r=c.getBoundingClientRect();return r.top<=y&&r.bottom>=y});if(!c)return;c.classList.remove('shake');requestAnimationFrame(()=>c.classList.add('shake'));clearTimeout(c.__sh);c.__sh=setTimeout(()=>c.classList.remove('shake'),650)}
-function flash(){const f=$('#flash');f.classList.remove('go');requestAnimationFrame(()=>f.classList.add('go'))}
+function shake(){if(MUTE)return;buzz(60);if(reduced)return;const y=innerHeight/2,c=CH.find(c=>{const r=c.getBoundingClientRect();return r.top<=y&&r.bottom>=y});if(!c)return;c.classList.remove('shake');requestAnimationFrame(()=>c.classList.add('shake'));clearTimeout(c.__sh);c.__sh=setTimeout(()=>c.classList.remove('shake'),650)}
+function flash(){if(MUTE)return;const f=$('#flash');f.classList.remove('go');requestAnimationFrame(()=>f.classList.add('go'))}
 /* ---------- performance tier ----------
    Every phone starts on the full show; nothing is guessed from screen size or pixel density. While the page is actually moving
    (the reader scrolling, or a scene/particles playing) PERF measures real frame intervals against this screen's own refresh budget
@@ -1598,10 +1600,10 @@ if(J_LITE)document.documentElement.classList.add('lite');
 const fx=$('#fx'),fc=fx.getContext('2d');let parts=[],fxOn=false,D=1;
 function sizeFx(){D=J_LITE?1:Math.min(1.5,devicePixelRatio||1);const w=Math.round(innerWidth*D),h=Math.round(innerHeight*D);if(fx.width!==w||fx.height!==h){fx.width=w;fx.height=h}}
 function startFx(){if(!fxOn){fxOn=true;fx.style.visibility='';requestAnimationFrame(tick);PERF.wake&&PERF.wake()}}
-function confetti(n=140,cols=['#e7bf6b','#ffffff','#b7a3ec','#55288c']){if(reduced)return;if(J_LITE)n=Math.round(n*.5);n=Math.min(n,Math.max(0,320-parts.length));sizeFx();const W=fx.width;for(let k=0;k<n;k++)parts.push({k:'c',x:W/2+(Math.random()-.5)*W*.4,y:fx.height*.45,vx:(Math.random()-.5)*16*D,vy:(-Math.random()*16-6)*D,r:Math.random()*Math.PI,vr:(Math.random()-.5)*.4,w:(6+Math.random()*7)*D,c:cols[k%cols.length],life:1,g:.45,f:.006});startFx()}
+function confetti(n=140,cols=['#e7bf6b','#ffffff','#b7a3ec','#55288c']){if(reduced||MUTE)return;if(J_LITE)n=Math.round(n*.5);n=Math.min(n,Math.max(0,320-parts.length));sizeFx();const W=fx.width;for(let k=0;k<n;k++)parts.push({k:'c',x:W/2+(Math.random()-.5)*W*.4,y:fx.height*.45,vx:(Math.random()-.5)*16*D,vy:(-Math.random()*16-6)*D,r:Math.random()*Math.PI,vr:(Math.random()-.5)*.4,w:(6+Math.random()*7)*D,c:cols[k%cols.length],life:1,g:.45,f:.006});startFx()}
 function firework(x,y,col){if(reduced)return;if(!fx.width)sizeFx();const n=J_LITE?36:60;for(let k=0;k<n;k++){const a=k/n*Math.PI*2,v=(3+Math.random()*4)*D;parts.push({k:'s',x:x*D,y:y*D,vx:Math.cos(a)*v,vy:Math.sin(a)*v,w:2.4*D,c:col,life:1,g:.06,f:.014})}boom();startFx()}
-function fireworks(n=5){if(J_LITE)n=Math.ceil(n*.5);sizeFx();const W=innerWidth,H=innerHeight,cols=['#e7bf6b','#ffffff','#b7a3ec','#ff7ad9','#7affd4'];for(let k=0;k<n;k++)setTimeout(()=>firework(W*(.2+Math.random()*.6),H*(.15+Math.random()*.35),cols[k%cols.length]),k*380)}
-function fire(x,y){if(reduced)return;sizeFx();for(let k=0;k<90;k++){const a=Math.PI*(1.05+Math.random()*.25),v=(6+Math.random()*9)*D;parts.push({k:'f',x:x*D,y:y*D,vx:Math.cos(a)*v,vy:Math.sin(a)*v,w:(10+Math.random()*16)*D,life:1,g:-.05,f:.02})}startFx()}
+function fireworks(n=5){if(MUTE)return;if(J_LITE)n=Math.ceil(n*.5);sizeFx();const W=innerWidth,H=innerHeight,cols=['#e7bf6b','#ffffff','#b7a3ec','#ff7ad9','#7affd4'];for(let k=0;k<n;k++)setTimeout(()=>firework(W*(.2+Math.random()*.6),H*(.15+Math.random()*.35),cols[k%cols.length]),k*380)}
+function fire(x,y){if(reduced||MUTE)return;sizeFx();for(let k=0;k<90;k++){const a=Math.PI*(1.05+Math.random()*.25),v=(6+Math.random()*9)*D;parts.push({k:'f',x:x*D,y:y*D,vx:Math.cos(a)*v,vy:Math.sin(a)*v,w:(10+Math.random()*16)*D,life:1,g:-.05,f:.02})}startFx()}
 // one fill per colour instead of one transform + fill per particle: the same confetti and sparks for a fraction of the canvas calls
 const BK={},bkeys=[];const bucket=k=>{let b=BK[k];if(!b){b=BK[k]=[];bkeys.push(k)}return b};
 function tick(){fc.setTransform(1,0,0,1,0,0);fc.clearRect(0,0,fx.width,fx.height);
@@ -1622,11 +1624,23 @@ const rc=$('#rainc'),rx=rc.getContext('2d');let drops=[],raining=false;
 function rain(on){if(on===raining)return;raining=on;if(on){PERF.wake&&PERF.wake();rc.style.visibility='';rc.width=innerWidth;rc.height=innerHeight;drops=Array.from({length:J_LITE?50:90},()=>({x:Math.random()*rc.width,y:Math.random()*rc.height,l:10+Math.random()*16,v:9+Math.random()*8}));requestAnimationFrame(rtick)}else{rx.clearRect(0,0,rc.width,rc.height);rc.style.visibility='hidden'}}
 function rtick(){if(!raining)return;rx.clearRect(0,0,rc.width,rc.height);rx.strokeStyle='rgba(200,215,255,.45)';rx.lineWidth=1.3;rx.beginPath();for(const d of drops){rx.moveTo(d.x,d.y);rx.lineTo(d.x-2,d.y+d.l);d.y+=d.v;d.x-=.6;if(d.y>rc.height){d.y=-20;d.x=Math.random()*rc.width}}rx.stroke();requestAnimationFrame(rtick)}
 function countUp(el,to,ms=1300){const t0=performance.now();const f=n=>{const k=Math.min(1,(n-t0)/ms);el.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+/* ---------- scroll-free triggers ----------
+   Nothing on this page is driven frame-by-frame by the scroll any more. Scenes and reveals start when they come into view and then
+   play on their own clock, so iOS can scroll natively at full speed while the animation runs beside it.
+   when(el,at,go,skip): IntersectionObserver fires go() once, when el's top passes `at` (0 = top of screen, 1 = bottom).
+   If the reader is already below it (reload, fast jump), skip() puts it in its finished state instead. */
+function when(el,at,go,skip){if(!el)return;let done=false;const m=Math.round((1-Math.min(1,Math.max(0,at)))*100);
+  const io=new IntersectionObserver(es=>{if(done)return;const e=es[es.length-1];
+    if(e.isIntersecting){done=true;io.disconnect();go()}else if(e.boundingClientRect.bottom<0){done=true;io.disconnect();(skip||go)()}},{rootMargin:`0px 0px -${m}% 0px`});
+  io.observe(el)}
+// a scene timeline plays (by time) once its stage reaches `at`; arriving below it fast-forwards it silently
+function playOn(el,tl,{at=.5,timeScale=1}={}){tl.pause(0);tl.timeScale(timeScale);
+  when(el,at,()=>tl.play(),()=>{MUTE=true;try{tl.progress(1)}finally{MUTE=false}})}
 /* ---------- chapter registry: J ---------- */
 const J={chapters:{},reduced,later,
   ch(id,def){this.chapters[id]=def},
   sfx:{whistle,cheer,groan,thud,huh,scratch,clunk,boom,swoosh,ding,floodlight},
-  confetti,fireworks,fire,shake,flash,buzz,rain,countUp,
+  confetti,fireworks,fire,shake,flash,buzz,rain,countUp,when,playOn,
   sound:()=>soundOn,get lite(){return J_LITE},set lite(v){},bake};
 /* ---------- bake ----------
    On iPhone, Safari redraws vector art whenever a script changes its scale, so a detailed SVG that grows or shrinks with the scroll
@@ -1754,13 +1768,13 @@ J.ch(ID,{
       const h=Math.max(0,gy-12-pt[1]);shA.setAttribute('cx',pt[0].toFixed(1));shA.setAttribute('rx',(10*Math.max(.35,1-h/220)).toFixed(1));shA.setAttribute('opacity',(.5*Math.max(.2,1-h/200)).toFixed(2));
       trailA.style.strokeDashoffset=1-t/2};drawA();
 
-    /* ----- master replay timeline, scrubbed by the scroll ----- */
+    /* ----- master replay timeline: plays like a broadcast replay once the screen arrives (V3: no longer scrubbed by the scroll) ----- */
     const tc=q('#s1-goals-tc'),nn=q('#s1-goals-n'),fill=q('#s1-goals-fill'),head=q('#s1-goals-head'),wipe=q('#s1-goals-wipe');
     const scenes=qa('.sg-scene'),chap=qa('.sg-chap span'),b1=q('#s1-goals-b1'),b2=q('#s1-goals-b2');
     const CUT2=4.25,CUT3=7.25,SHOT=[1.2,1.9,2.6];
     const fired={};const once=(k,t,th,f)=>{if(t>=th&&!fired[k]){fired[k]=1;f()}else if(t<th-.05)fired[k]=0};
     let lastScene=-1;
-    const tl=gsap.timeline({defaults:{ease:'none'},scrollTrigger:{trigger:q('#s1-goals-scrub'),start:'top 45%',end:'bottom bottom',scrub:.5},
+    const tl=gsap.timeline({paused:true,defaults:{ease:'none'},
       onUpdate(){const t=tl.time(),p=tl.progress(),secs=t*1.9,ss=Math.floor(secs),ff=Math.floor((secs-ss)*25);
         const tcs='00:'+String(ss).padStart(2,'0')+':'+String(ff).padStart(2,'0');if(tc.__t!==tcs){tc.__t=tcs;tc.textContent=tcs}
         fill.style.transform=`scaleX(${p.toFixed(4)})`;head.style.transform=`translateX(${(p*100).toFixed(2)}%)`;
@@ -1799,6 +1813,7 @@ J.ch(ID,{
     qa('.sg-track em').forEach((m,i)=>m.style.left=(mp[i]*100)+'%');
     chap.forEach((s,i)=>s.style.left=(mp[i]*100)+'%');
     // the goal picture is scaled by the camera push-in: bake it to one bitmap so Safari doesn't redraw the vector art every frame
+    J.playOn(q('#s1-goals-scrub'),tl,{at:.45});
     J.bake(q('.sg-goalfront:not(.sg-gl)'),{k:1.15});J.bake(qa('.sg-gl:not(.sg-live)')[0],{k:1.15});
   },
   enter(){},leave(){}
@@ -2170,10 +2185,10 @@ J.ch('kit-drop',{
     gsap.set('#kit-drop-cap',{y:26});
     // one scrubbed moment: seal breaks, lid flies, shirt rises, sponsor lands, "The purple one".
     // starts while the stage is still sliding up, finishes while it is held (sticky).
-    const tl=gsap.timeline({defaults:{ease:'none'},scrollTrigger:{trigger:'#kit-drop-track',start:'top 38%',end:'bottom bottom-=10',scrub:.5,
-      onUpdate:self=>{const p=self.progress,d=self.direction>0;
-        if(p>.3&&!S.rev&&d){S.rev=1;J.sfx.swoosh();J.buzz(20)} if(p<.24)S.rev=0;
-        if(p>.7&&!S.pr&&d){S.pr=1;J.sfx.ding(1175)} if(p<.64)S.pr=0}}});
+    // V3: the unboxing plays by itself (about 7 s) once the box reaches the screen, instead of following the scroll
+    const tl=gsap.timeline({paused:true,defaults:{ease:'none'},onUpdate(){const p=tl.progress();
+        if(p>.3&&!S.rev){S.rev=1;J.sfx.swoosh();J.buzz(20)}
+        if(p>.7&&!S.pr){S.pr=1;J.sfx.ding(1175)}}});
     // 0-1.6 seal: a glint runs down the gold tape, the tape splits, the box twitches
     tl.to('#kit-drop-blade',{opacity:1,duration:.15},0)
       .to('#kit-drop-blade',{y:64,duration:1.1,ease:'power1.inOut'},0)
@@ -2203,6 +2218,7 @@ J.ch('kit-drop',{
       .to(q('.kd-bgword'),{yPercent:-14,duration:10},0)
       .to(q('.kd-sparks'),{y:-60,duration:10},0)
       .to({},{duration:.01},10);
+    J.playOn(q('#kit-drop-track'),tl,{at:.38,timeScale:1.45});
   },
   enter(){J.sfx.floodlight()},
   leave(){}
@@ -2222,13 +2238,13 @@ J.ch('s3-gta',{
     // the sun and the ball change size with the scroll: bake their vector art to bitmaps
     J.bake(q('.sg-sundisc'),{k:1.1});J.bake(q('#s3-gta-ball svg'),{k:1.3});
     const setHit=h=>{if(h===G.hit)return;G.hit=h;d1.textContent=h?'0':'7';d2.textContent='0';digits.classList.toggle('zero',h)};
-    const tl=gsap.timeline({defaults:{ease:'none'},scrollTrigger:{trigger:'#s3-gta-track',start:'top 40%',end:'bottom bottom-=10',scrub:.5,
-      onUpdate:self=>{const p=G.p=self.progress;
+    // V3: the strike plays by itself (about 7 s) once the sign reaches the screen, instead of following the scroll
+    let lit=false;
+    const tl=gsap.timeline({paused:true,defaults:{ease:'none'},onUpdate(){const p=G.p=tl.progress();
         J.rain(G.on&&p<.24);
-        const h=p>.215;if(h&&!G.hit&&self.direction>0){J.flash();J.shake();J.sfx.boom();J.sfx.thud();J.buzz(80)}setHit(h);
-        stage.classList.toggle('lit',p>.56);
-        if(p>.58&&!G.party&&self.direction>0){G.party=true;J.confetti(110);J.fireworks(4);J.sfx.cheer(.55,3);J.sfx.whistle(3,true)}
-        if(p<.5)G.party=false}}});
+        const h=p>.215;if(h&&!G.hit){J.flash();J.shake();J.sfx.boom();J.sfx.thud();J.buzz(80)}setHit(h);
+        if(lit!==(p>.56)){lit=p>.56;stage.classList.toggle('lit',lit)}
+        if(p>.58&&!G.party){G.party=true;J.confetti(110);J.fireworks(4);J.sfx.cheer(.55,3);J.sfx.whistle(3,true)}}});
     const cap=(i,a,b)=>{tl.to(caps[i],{opacity:1,y:0,duration:.4,ease:'power2.out'},a);if(b!=null)tl.to(caps[i],{opacity:0,y:-20,duration:.4},b)};
     // the strike
     tl.to('#s3-gta-ball',{opacity:1,duration:.2},.2)
@@ -2255,9 +2271,7 @@ J.ch('s3-gta',{
       .to('#s3-gta-sun',{scale:1.08,duration:3,ease:'sine.inOut'},7);
     cap(1,6.2);
     tl.to({},{duration:.1},10);
-
-    // keep the storm going until the ball lands (the previous chapter switches its rain off as it leaves)
-    ScrollTrigger.create({trigger:el,start:'top 45%',end:'bottom top',onUpdate:()=>J.rain(G.on&&G.p<.24)});
+    J.playOn(q('#s3-gta-track'),tl,{at:.4,timeScale:1.4});
   },
   enter(){G.on=true;J.rain(G.p<.24)},
   leave(el){G.on=false;if(el.getBoundingClientRect().top<0||G.p>=.24)J.rain(false)}
@@ -2451,7 +2465,8 @@ J.ch(ID,{
     const offAt=[9.2,9.6,10,10.4];
     // one scrubbed sequence from when the stage rises into view until it has sat on screen a moment:
     // whistle swings in, blows, FULL TIME slams, the season board counts up, the floodlights go off, the crest says goodbye
-    const tl=gsap.timeline({defaults:{ease:'none'},scrollTrigger:{trigger:q('#full-time-scrub'),start:'top 75%',end:'bottom bottom',scrub:.5},
+    // V3: plays by itself (about 9 s) once the stage rises into view, instead of following the scroll
+    const tl=gsap.timeline({paused:true,defaults:{ease:'none'},
       onUpdate(){const t=tl.time();
         once('blow',t,3,()=>{J.sfx.whistle(3,true);J.buzz([80,60,80,60,300])});
         once('ft',t,3.6,()=>{J.sfx.cheer(.6,2.4);J.shake()});
@@ -2473,6 +2488,7 @@ J.ch(ID,{
     tl.to(board,{opacity:.85,y:10,duration:.8},10.5)
       .fromTo(end,{opacity:0,scale:.7},{opacity:1,scale:1,duration:.8,ease:'back.out(1.6)'},10.8)
       .to({},{duration:.4},11.6);
+    J.playOn(q('#full-time-scrub'),tl,{at:.75,timeScale:1.3});
 
     // jumbotron rises into view; when it lands, the real final whistle goes by itself: whistle, fireworks, confetti
     gsap.fromTo(q('.ft-screen img'),{scale:1.08},{scale:1,ease:'none',scrollTrigger:{trigger:q('#full-time-jumbo'),start:'top bottom',end:'bottom top',scrub:.5}});
@@ -2502,50 +2518,37 @@ function setTally(n){n=Math.max(0,Math.min(allGames.length,n));if(n===tallyN)ret
   while(tallyN<n){const r=allGames[tallyN];const e=formEls[tallyN];e.className=r==='?'?'Q':r;e.classList.add('new');setTimeout(()=>e.classList.remove('new'),400);if(counts[r]!==undefined){counts[r]++;const t={W:'#tw',D:'#td',L:'#tl'}[r];const el=$(t);el.classList.remove('bump');requestAnimationFrame(()=>el.classList.add('bump'))}tallyN++}
   while(tallyN>n){tallyN--;const r=allGames[tallyN];formEls[tallyN].className='';if(counts[r]!==undefined)counts[r]--}
   renderTally()}
-// games tick in one by one as each chapter's middle passes
-let gameIdx=0;CH.forEach(c=>{const g=(c.dataset.games||'').length;const start=gameIdx;gameIdx+=g;if(!g)return;
-  ScrollTrigger.create({trigger:c,start:'top 55%',end:'bottom 55%',onUpdate:self=>setTally(start+Math.round(Math.min(1,self.progress*1.6)*g)),onLeave:()=>setTally(start+g),onLeaveBack:()=>setTally(start)})});
-// theme colour + enter/leave hooks
-CH.forEach(c=>{const def=J.chapters[c.id]||{};
-  ScrollTrigger.create({trigger:c,start:'top 60%',end:'bottom 40%',
-    onToggle:self=>{if(self.isActive){if(c.dataset.theme&&document.body.style.backgroundColor!==c.dataset.theme)document.body.style.backgroundColor=c.dataset.theme;try{def.enter&&def.enter(c)}catch(e){console.error(e)}}else{try{def.leave&&def.leave(c)}catch(e){console.error(e)}}}})});
+// games tick in one by one as each chapter's middle passes: worked out in the one scroll update below from cached chapter tops
+// chapter colour + enter/leave hooks: an IntersectionObserver watching the middle 20% band of the screen
+const tio=new IntersectionObserver(es=>es.forEach(e=>{const c=e.target,def=J.chapters[c.id]||{};if(!!c.__on===e.isIntersecting)return;c.__on=e.isIntersecting;
+  if(e.isIntersecting){if(c.dataset.theme&&document.body.style.backgroundColor!==c.dataset.theme)document.body.style.backgroundColor=c.dataset.theme;try{def.enter&&def.enter(c)}catch(err){console.error(err)}}
+  else{try{def.leave&&def.leave(c)}catch(err){console.error(err)}}}),{rootMargin:'-40% 0px -40% 0px'});
+CH.forEach(c=>tio.observe(c));
 CH.forEach(c=>{const def=J.chapters[c.id];if(def&&def.init){try{def.init(c)}catch(e){console.error(e)}}});
 
 // ---------- off-screen chapters cost nothing ----------
 // content-visibility:auto lets the browser skip style, layout and painting for chapters that are off screen (their layers are
 // released too). Each chapter keeps its exact measured height, so the page length, the route and every ScrollTrigger position
 // are unchanged. During a ScrollTrigger refresh everything is laid out normally, then the skipping is switched back on.
-(function(){const H=document.documentElement;if(!('contentVisibility' in H.style)&&!CSS.supports('content-visibility','auto'))return;
+window.__cv=false;
+(function(){const H=document.documentElement;if(/[?&]cv=0\b/.test(location.search))return;if(!('contentVisibility' in H.style)&&!CSS.supports('content-visibility','auto'))return;window.__cv=true;
   const IN=CH.map(c=>c.querySelector(':scope>.in')).filter(Boolean);
   const on=()=>{IN.forEach(c=>{c.style.containIntrinsicSize=''});
     const sz=IN.map(c=>{const r=c.getBoundingClientRect();return [r.width,r.height]});IN.forEach((c,k)=>{c.style.containIntrinsicSize=`auto ${sz[k][0]}px auto ${sz[k][1]}px`});H.classList.add('cv')};
   ScrollTrigger.addEventListener('refreshInit',()=>H.classList.remove('cv'));
   ScrollTrigger.addEventListener('refresh',on);on()})();
-// ---------- performance engine (19 Dec) ----------
-// Replaces the old "every animated element gets will-change forever" rule, which gave iPhones hundreds of GPU layers.
+// ---------- no scroll scrubbing (V3) ----------
+// Every gsap animation that was tied to the scroll position (short reveals, the long parallax drifts, the crowd and net scenes)
+// is detached from the scroll and plays once, by time, when it comes into view. Long ones drift slowly (2.5-6 s), short reveals
+// take 0.75-1.5 s. The four big story scenes are built as timelines in their chapters and started with J.playOn.
 (function(){
- const PROPS=/^(x|y|xPercent|yPercent|scale|scaleX|scaleY|rotation|rotate|rotationX|rotationY|opacity|autoAlpha)$/;
- const isScrub=st=>st.vars&&st.vars.scrub!==undefined&&st.vars.scrub!==false&&st.animation;
- const layerTargets=a=>{const out=new Set();const kids=a.getChildren?a.getChildren(true,true,false):[a];
-   kids.forEach(t=>{if(!t.targets||!Object.keys(t.vars||{}).some(k=>PROPS.test(k)))return;t.targets().forEach(e=>{if(e instanceof HTMLElement||e instanceof SVGSVGElement)out.add(e)})});return [...out]};
- // 1. Short scroll-scrubbed reveals (a title sliding in, a medal swinging, a cracker arriving) read the same as a one-shot
- //    animation, but scrubbing re-renders them on every scroll frame. They now play once, on their own, when they come into view.
- //    The four big "scroll is the remote control" scenes stay scrubbed, and so do the long single-layer parallax moves.
- const KEEP=['#s1-goals-scrub','#kit-drop-track','#s3-gta-track','#full-time-scrub'];
- let once=0;
- ScrollTrigger.getAll().forEach(st=>{if(!isScrub(st))return;const trg=st.trigger;
-   if(!trg||KEEP.some(sel=>trg.matches(sel))||st.end-st.start>=700)return;
-   const a=st.animation,v=st.vars,range=st.end-st.start;st.kill(false,true);a.pause(0);
-   const dur=Math.min(1.5,Math.max(.75,range/380));let done=false;
-   const play=()=>{if(done)return;done=true;gsap.to(a,{progress:1,duration:dur,ease:'power2.out'})};
-   ScrollTrigger.create({trigger:trg,start:v.start||'top bottom',end:'max',onEnter:play});once++});
- // 2. Scenes that stay scrubbed get GPU layers only while they are near the screen, and give them back afterwards.
- let managed=0;
- ScrollTrigger.getAll().forEach(st=>{if(!isScrub(st))return;const els=layerTargets(st.animation).slice(0,8);if(!els.length)return;managed+=els.length;
-   ScrollTrigger.create({trigger:st.trigger,start:()=>st.start-innerHeight*.6,end:()=>st.end+innerHeight*.6,
-     onToggle:self=>{const w=self.isActive?'transform,opacity':'';els.forEach(e=>e.style.willChange=w)}})});
- // 3. Endless GSAP loops (bobbing, shines, wobbles) pause when their chapter is off screen, like the CSS loops already do.
- window.__perf={once,managed,keep:KEEP.length};
+ const isScrub=st=>st.vars&&st.vars.scrub!==undefined&&st.vars.scrub!==false&&st.animation;let once=0;
+ ScrollTrigger.getAll().forEach(st=>{if(!isScrub(st))return;const trg=st.trigger;if(!trg||!trg.getClientRects().length)return;
+   const a=st.animation,range=Math.max(1,st.end-st.start),T=trg.getBoundingClientRect().top+scrollY,at=(T-st.start)/innerHeight;
+   st.kill(false,true);a.pause(0);const long=range>=700;
+   const dur=long?Math.min(6,Math.max(2.5,range/350)):Math.min(1.5,Math.max(.75,range/380));
+   when(trg,at,()=>gsap.to(a,{progress:1,duration:dur,ease:long?'power1.inOut':'power2.out'}),()=>{MUTE=true;try{a.progress(1)}finally{MUTE=false}});once++});
+ window.__perf={once,scrubs:ScrollTrigger.getAll().filter(isScrub).length};
 })();
 
 // flatten big runs of static dots (crowds, stars) into one cached picture, so the phone paints them once instead of every frame
@@ -2567,29 +2570,36 @@ CH.forEach(c=>{const def=J.chapters[c.id];if(def&&def.init){try{def.init(c)}catc
      P.insertBefore(im,run[0]);run.forEach(c=>c.remove());n+=run.length}
     i=j}})});
  window.__flat=n})();
-// route through each chapter
-const rw=$('#routewrap'),rb=$('#rbase'),ball=$('#jball');let samples=[],RL=0,RH=1,marks=null,segs=[],lastClock='',lastHit=-2,routeW=0;
-// one SVG holds the dotted route, the gold trail and the month markers. The gold trail is split into one short path per chapter,
-// so when it grows only that chapter-sized piece is repainted, never the whole page-tall route.
-function buildRoute(){rw.style.height='0px';const W=document.documentElement.clientWidth,H=$('#main').scrollHeight;rw.style.height=H+'px';RH=H;routeW=W;$('#route').setAttribute('viewBox',`0 0 ${W} ${H}`);
-  const pts=[];CH.forEach((c,k)=>{const y=c.offsetTop+(k===0?c.offsetHeight-12:Math.min(c.offsetHeight*.5,innerHeight*.5)),x=k===0?W/2:(k%2?W*.12:W*.88);pts.push([x,y,c.dataset.month||''])});
-  const last=CH[CH.length-1];pts.push([W/2,last.offsetTop+last.offsetHeight-40,'']);
-  const seg=k=>{const a=pts[k-1],b=pts[k],dy=(b[1]-a[1])*.5;return ` C${a[0]} ${a[1]+dy} ${b[0]} ${b[1]-dy} ${b[0]} ${b[1]}`};
-  let d=`M${pts[0][0]} ${pts[0][1]}`,sh='';for(let k=1;k<pts.length;k++){const c=seg(k);d+=c;const sd=`M${pts[k-1][0]} ${pts[k-1][1]}`+c;sh+=`<path class="rglow" d="${sd}"/><path class="rprog" d="${sd}"/>`}
-  rb.setAttribute('d',d);const sg=$('#rsegs');sg.innerHTML=sh;segs=[];const ps=[...sg.children];
-  for(let k=0;k<ps.length;k+=2){const L=ps[k+1].getTotalLength()+2;[ps[k],ps[k+1]].forEach(x=>{x.style.transition='none';x.style.strokeDasharray=L;x.style.strokeDashoffset=L});segs.push([ps[k],ps[k+1],L])}
-  sg.getBoundingClientRect();ps.forEach(x=>x.style.transition='');
-  RL=rb.getTotalLength();samples=[];for(let q=0;q<=RL;q+=6){const pt=rb.getPointAtLength(q);samples.push([q,pt.x,pt.y])}
-  $('#rmarks').innerHTML=pts.slice(1,-1).map((p,k)=>p[2]?`<g class="rmark" data-y="${p[1]}" data-i="${k+1}" transform="translate(${p[0]} ${p[1]})"><rect x="-26" y="-12" width="52" height="24" rx="12"/><text text-anchor="middle" y="5">${p[2]}</text></g>`:'').join('');
-  marks=null;lastHit=-2;placeBall()}
-function placeBall(){if(!samples.length)return;const target=scrollY+innerHeight*.62;let lo=0,hi=samples.length-1;while(lo<hi){const m=(lo+hi)>>1;if(samples[m][2]<target)lo=m+1;else hi=m}
-  // y is not strictly monotonic on curves, but close enough: take first sample at/after target
-  const s=samples[lo];ball.style.transform=`translate(${s[1].toFixed(1)}px,${s[2].toFixed(1)}px) rotate(${(s[0]*1.6).toFixed(0)}deg)`;
+// route through each chapter: one small SVG per stretch between month stops (not one page-tall SVG), positioned absolutely.
+// The curve maths gives the lengths and the ball's path once per layout, so scrolling never measures SVG geometry or layout.
+const rw=$('#routewrap'),ball=$('#jball');let samples=[],marks=null,segs=[],lastClock='',lastHit=-2,routeW=0,TOPS=[],DOCH=1,lastBall='';
+const bez=(a,b,c,d,t)=>{const u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d};
+function buildRoute(){const W=document.documentElement.clientWidth;routeW=W;rw.style.height='0px';const H=$('#main').scrollHeight;rw.style.height=H+'px';
+  TOPS=CH.map(c=>({top:c.offsetTop,h:c.offsetHeight,g:(c.dataset.games||'').length}));DOCH=document.documentElement.scrollHeight;
+  const pts=[];CH.forEach((c,k)=>{const t=TOPS[k],y=t.top+(k===0?t.h-12:Math.min(t.h*.5,innerHeight*.5)),x=k===0?W/2:(k%2?W*.12:W*.88);pts.push([x,y,c.dataset.month||''])});
+  const last=TOPS[TOPS.length-1];pts.push([W/2,last.top+last.h-40,'']);
+  let html='',mk='',acc=0;const P=18,lens=[];samples=[[0,pts[0][0],pts[0][1]]];
+  for(let k=1;k<pts.length;k++){const a=pts[k-1],b=pts[k],dy=(b[1]-a[1])*.5,c1=[a[0],a[1]+dy],c2=[b[0],b[1]-dy];
+    const d=`M${a[0].toFixed(1)} ${a[1].toFixed(1)} C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+    let L=0,px=a[0],py=a[1];const N=Math.max(24,Math.ceil(Math.abs(b[1]-a[1])/3));
+    for(let j=1;j<=N;j++){const t=j/N,x=bez(a[0],c1[0],c2[0],b[0],t),y=bez(a[1],c1[1],c2[1],b[1],t);L+=Math.hypot(x-px,y-py);px=x;py=y;
+      if(acc+L-samples[samples.length-1][0]>=6)samples.push([acc+L,x,y])}
+    acc+=L;const Lr=Math.ceil(L+2);lens.push(Lr);
+    const x0=Math.floor(Math.min(a[0],b[0])-P),y0=Math.floor(Math.min(a[1],b[1])-P),w=Math.ceil(Math.abs(b[0]-a[0])+2*P),h=Math.ceil(Math.abs(b[1]-a[1])+2*P);
+    html+=`<svg class="rseg" viewBox="${x0} ${y0} ${w} ${h}" style="left:${x0}px;top:${y0}px;width:${w}px;height:${h}px"><path class="rbase" d="${d}"/><path class="rglow" d="${d}" style="stroke-dasharray:${Lr};stroke-dashoffset:${Lr};transition:none"/><path class="rprog" d="${d}" style="stroke-dasharray:${Lr};stroke-dashoffset:${Lr};transition:none"/></svg>`;
+    if(k<pts.length-1&&b[2])mk+=`<svg class="rmk" viewBox="-30 -14 60 28" style="left:${(b[0]-30).toFixed(1)}px;top:${(b[1]-14).toFixed(1)}px;width:60px;height:28px"><g class="rmark" data-y="${b[1]}" data-i="${k}"><rect x="-26" y="-12" width="52" height="24" rx="12"/><text text-anchor="middle" y="5">${b[2]}</text></g></svg>`}
+  rw.innerHTML=html+mk;const ps=[...rw.querySelectorAll('.rseg')];segs=ps.map((p,k)=>[p.children[1],p.children[2],lens[k]]);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>segs.forEach(g=>{g[0].style.transition='';g[1].style.transition=''})));
+  marks=null;lastHit=-2;lastBall='';placeBall()}
+// the only per-frame scroll work: ball position (binary search in a precomputed table), month stops, trail, clock, tally.
+// Reads only scrollY/innerHeight, writes only what changed.
+function placeBall(){if(!samples.length)return;const sy=scrollY,vh=innerHeight,target=sy+vh*.62;let lo=0,hi=samples.length-1;while(lo<hi){const m=(lo+hi)>>1;if(samples[m][2]<target)lo=m+1;else hi=m}
+  const s=samples[lo],tf=`translate(${s[1].toFixed(1)}px,${s[2].toFixed(1)}px) rotate(${(s[0]*1.6).toFixed(0)}deg)`;if(tf!==lastBall){lastBall=tf;ball.style.transform=tf}
   if(!marks)marks=$$('.rmark').map(m=>[m,+m.dataset.y,false,+m.dataset.i]);let hit=0;
   for(const m of marks){const h=m[1]<target;if(h!==m[2]){m[2]=h;m[0].classList.toggle('hit',h)}if(h)hit=Math.max(hit,m[3])}
-  // the gold trail only changes when the ball reaches (or leaves) a month stop
   if(hit!==lastHit){lastHit=hit;segs.forEach((g,k)=>{const o=k<hit?0:g[2];if(g[1].__o!==o){g[1].__o=o;g[0].style.strokeDashoffset=o;g[1].style.strokeDashoffset=o}})}
-  const p=Math.min(1,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight));const c=p>.995?"90+'":Math.round(p*90)+"'";if(c!==lastClock){lastClock=c;$('#clock').textContent=c}}
+  const p=Math.min(1,sy/Math.max(1,DOCH-vh));const c=p>.995?"90+'":Math.round(p*90)+"'";if(c!==lastClock){lastClock=c;$('#clock').textContent=c}
+  let n=0;const band=sy+vh*.55;for(const t of TOPS){if(!t.g)continue;const q=(band-t.top)/t.h;n+=q>=1?t.g:q>0?Math.round(Math.min(1,q*1.6)*t.g):0}setTally(n)}
 
 // ---------- frame monitor (drives PERF and the ?debugPerf overlay) ----------
 // Runs only while something moves: a scroll in the last 300 ms, particles or rain on screen. Idle pages cost nothing.
@@ -2638,6 +2648,10 @@ if(J_LITE)window.__liteLoops(true);
 let rT;addEventListener('resize',()=>{if(document.documentElement.clientWidth===routeW)return;clearTimeout(rT);rT=setTimeout(()=>{ScrollTrigger.refresh();buildRoute()},200)});
 addEventListener('load',()=>{ScrollTrigger.refresh();buildRoute()});
 document.fonts&&document.fonts.ready.then(()=>{ScrollTrigger.refresh();buildRoute()});
+(function(){const d=document.querySelector('svg defs');if(!d)return;const k=Math.min(3,Math.max(1,devicePixelRatio||1)),S=62*k,b=34*k;
+  const src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${b}" height="${b}">${d.outerHTML}<use href="#bl"/></svg>`);
+  const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');x.shadowColor='rgba(0,0,0,.53)';x.shadowOffsetY=6*k;x.shadowBlur=6*k;x.drawImage(im,14*k,14*k,b,b);
+    c.toBlob(bl=>{if(!bl)return;const o=new Image();o.alt='';o.onload=()=>{const sv=ball.querySelector('svg');if(sv)sv.replaceWith(o)};o.src=URL.createObjectURL(bl)})}catch(e){}};im.src=src})();
 // short cut: drop the scroll triggers of parts that are hidden, so they never fire sounds or work off-screen
 ScrollTrigger.getAll().forEach(st=>{const t=st.trigger;if(t&&t.nodeType===1&&!t.getClientRects().length){try{st.kill(true)}catch(e){}}});
 
@@ -2705,7 +2719,7 @@ if(PERF.debug)(function(){const box=document.createElement('div');box.id='perfhu
     const cssLoops=css.filter(a=>a.effect&&a.effect.getTiming&&a.effect.getTiming().iterations===Infinity).length;
     const onCh=CH.filter(c=>!c.classList.contains('off')).map(c=>c.id).join(' ');
     const fps=PERF.fps||0,h=PERF.hz;
-    rep=`FPS ${fps}/${h}  tier ${PERF.tier}\nframe avg ${PERF.avg.toFixed(1)} ms, worst ${PERF.worst.toFixed(0)} (ever ${PERF.worstEver.toFixed(0)})\njank frames ${PERF.jank}, long tasks ${PERF.longOK?PERF.long+' (max '+PERF.longMax.toFixed(0)+' ms)':'n/a on this browser'}\nScrollTriggers ${act} active / ${sts.length}\nGSAP tweens running ${tw.length}${names.length?': '+names.join(' '):''}\nCSS animations running ${css.length} (${cssLoops} loops)\nchapters awake: ${onCh}\ntier reason: ${PERF.why}  y ${Math.round(scrollY)}`;
+    rep=`FPS ${fps}/${h}  tier ${PERF.tier}\nframe avg ${PERF.avg.toFixed(1)} ms, worst ${PERF.worst.toFixed(0)} (ever ${PERF.worstEver.toFixed(0)})\njank frames ${PERF.jank}, long tasks ${PERF.longOK?PERF.long+' (max '+PERF.longMax.toFixed(0)+' ms)':'n/a on this browser'}\nScrollTriggers ${act} active / ${sts.length}\nGSAP tweens running ${tw.length}${names.length?': '+names.join(' '):''}\nCSS animations running ${css.length} (${cssLoops} loops)\nchapters awake: ${onCh}\ntier reason: ${PERF.why}  cv ${window.__cv?'on':'off'}  y ${Math.round(scrollY)}`;
     const rows=CH.map(c=>[c.id,PERF.ch[c.id]]).filter(r=>r[1]&&r[1].n>20).map(([id,r])=>[id,Math.round(PERF.hz*r.n/(r.n+r.d)),Math.round(r.w),r.j]);
     const worst=[...rows].sort((a,b)=>a[1]-b[1]).slice(0,3);
     full=rep+'\nper chapter (fps while moving, worst ms, jank):\n'+rows.map(r=>`${r[0]} ${r[1]}fps worst ${r[2]} jank ${r[3]}`).join('\n');
