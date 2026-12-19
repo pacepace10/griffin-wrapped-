@@ -58,7 +58,9 @@ body{position:fixed;inset:0;overflow:hidden;touch-action:none;overscroll-behavio
 </div></div>
 <script>
 const N=14,ids=Array.from({length:N},(_,i)=>'s'+String(i+1).padStart(2,'0'));
-const V=[document.getElementById('va'),document.getElementById('vb')];let cur=0,slot=0,started=false,held=false,ended=false;
+const V=[document.getElementById('va'),document.getElementById('vb')];let cur=0,slot=0,started=false,held=false,ended=false;let shownAt=0,lastT=-1,lastMove=0,tries=0;
+const DBG=/[?&]debug/.test(location.search),dbgEl=DBG?Object.assign(document.body.appendChild(document.createElement('pre')),{style:'position:fixed;left:4px;bottom:4px;z-index:99;font:10px monospace;color:#0f0;background:#000a;margin:0;padding:4px;pointer-events:none;max-width:96vw;white-space:pre-wrap'}):null,dbgL=[];
+function dbg(m){if(!DBG)return;dbgL.push((performance.now()/1000).toFixed(1)+' '+m);if(dbgL.length>14)dbgL.shift();dbgEl.textContent=dbgL.join('\n')}
 const bars=document.getElementById('bars');ids.forEach(()=>{const i=document.createElement('i');i.appendChild(document.createElement('b'));bars.appendChild(i)});
 const fills=[...bars.querySelectorAll('b')];
 // every clip is downloaded ahead (next ones first) and played from memory, so moving on never waits for the network
@@ -71,8 +73,8 @@ function pump(){let k=-1;for(let i=cur;i<N;i++)if(!blobs[i]&&!busy[i]){k=i;break
     // the waiting slot switches to the in-memory copy if it isn't playing yet
     V.forEach(v=>{if(v.dataset.k==k&&v!==V[slot]){v.src=blobs[k];v.load()}})}).catch(()=>{}).finally(()=>{delete busy[k];pump()});pump()}
 function prep(v,k){if(k>=N)return;if(v.dataset.k==k&&v.getAttribute('src')===src(k))return;v.dataset.k=k;v.poster='v/'+ids[k]+'.jpg';v.src=src(k);v.load()}
-function show(k){cur=k;ended=false;document.getElementById('load').classList.remove('on');document.getElementById('end').classList.remove('on');
-  const v=V[slot],o=V[1-slot];if(v.dataset.k!=k)prep(v,k);
+function show(k){V.forEach(x=>x.__e=0);cur=k;ended=false;shownAt=performance.now();lastT=-1;lastMove=shownAt;tries=0;dbg('show '+k+' slot '+slot+(blobs[k]?' blob':' net'));document.getElementById('load').classList.remove('on');document.getElementById('end').classList.remove('on');
+  const v=V[slot],o=V[1-slot];if(v.dataset.k!=k)prep(v,k);else if(v.error)fromNet(v,k);
   v.currentTime=0;const p=v.play();if(p&&p.catch)p.catch(()=>{});v.classList.add('on');o.classList.remove('on');o.pause();
   fills.forEach((f,i)=>f.style.transform=`scaleX(${i<k?1:0})`);
   prep(o,k+1);pump()}
@@ -80,10 +82,29 @@ function go(d){const k=cur+d;if(k<0){V[slot].currentTime=0;V[slot].play();return
   if(k>=N){finish();return}
   slot=(V[1-slot].dataset.k==k)?1-slot:slot;show(k)}
 function finish(){ended=true;fills.forEach(f=>f.style.transform='scaleX(1)');document.getElementById('end').classList.add('on')}
-V.forEach(v=>{v.addEventListener('ended',()=>{if(v===V[slot]&&!held)go(1)});
+// a clip only moves the story on when it has really reached its end; anything else (a bad 'ended', a stall, a decode error) is retried
+function atEnd(v){return isFinite(v.duration)&&v.duration>0&&v.currentTime>=v.duration-0.35}
+function fromNet(v,k){if(blobs[k]){try{URL.revokeObjectURL(blobs[k])}catch(e){}delete blobs[k]}v.removeAttribute('src');v.load();v.dataset.k=k;v.src='v/'+ids[k]+'.mp4?r='+Date.now();v.load()}
+function recover(why){const v=V[slot];tries++;dbg('recover '+cur+' '+why+' try '+tries);
+  if(tries>3){go(1);return}
+  const t=(isFinite(v.currentTime)&&!v.error)?v.currentTime:0;
+  if(v.error||tries>1){fromNet(v,cur);if(t>0.2)v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t}catch(e){}},{once:true})}
+  const p=v.play();if(p&&p.catch)p.catch(()=>{});lastMove=performance.now()}
+V.forEach(v=>{v.addEventListener('ended',()=>{dbg('ended k'+v.dataset.k+' t'+v.currentTime.toFixed(2)+'/'+v.duration);
+    if(v!==V[slot]||held||ended||v.dataset.k!=cur)return;
+    if(performance.now()-shownAt<800||!atEnd(v)){recover('early end');return}
+    go(1)});
+  v.addEventListener('error',()=>{const k=+v.dataset.k;dbg('error k'+k+' code '+(v.error&&v.error.code));
+    if(v===V[slot]&&started&&!ended){recover('error');return}
+    if(!isNaN(k)&&(v.__e=(v.__e||0)+1)<3)fromNet(v,k)});
   v.addEventListener('waiting',()=>{if(v!==V[slot])return;clearTimeout(v.__w);v.__w=setTimeout(()=>{if(v===V[slot]&&v.readyState<3)document.getElementById('load').classList.add('on')},450)});
   v.addEventListener('playing',()=>{clearTimeout(v.__w);if(v===V[slot])document.getElementById('load').classList.remove('on')})});
-(function tick(){const v=V[slot];if(started&&!ended&&v.duration)fills[cur].style.transform=`scaleX(${Math.min(1,v.currentTime/v.duration)})`;requestAnimationFrame(tick)})();
+(function tick(){const v=V[slot],now=performance.now();
+  if(started&&!ended){if(v.duration)fills[cur].style.transform=`scaleX(${Math.min(1,v.currentTime/v.duration)})`;
+    if(v.currentTime!==lastT){lastT=v.currentTime;lastMove=now}
+    else if(!held&&!document.hidden&&now-lastMove>(v.readyState>=3||v.error?2200:6000)){
+      if(atEnd(v)){dbg('end without event');go(1)}else recover('stuck')}}
+  requestAnimationFrame(tick)})();
 // controls: tap left = back, tap right = next, hold = pause, swipe up/left = next, swipe down/right = back
 let t0=0,x0=0,y0=0,hT=0,moved=false;
 const st=document.getElementById('stage');
@@ -91,13 +112,13 @@ st.addEventListener('pointerdown',e=>{if(!started||ended||e.target.closest('butt
   hT=setTimeout(()=>{held=true;V[slot].pause();document.getElementById('pz').classList.add('on')},220)});
 st.addEventListener('pointermove',e=>{if(t0&&Math.hypot(e.clientX-x0,e.clientY-y0)>14)moved=true});
 st.addEventListener('pointerup',e=>{if(!t0)return;clearTimeout(hT);const dx=e.clientX-x0,dy=e.clientY-y0;t0=0;
-  if(held){held=false;document.getElementById('pz').classList.remove('on');V[slot].play();return}
+  if(held){held=false;lastMove=performance.now();document.getElementById('pz').classList.remove('on');V[slot].play();return}
   if(moved&&Math.max(Math.abs(dx),Math.abs(dy))>40){if(Math.abs(dy)>Math.abs(dx))go(dy<0?1:-1);else go(dx<0?1:-1);return}
   const r=st.getBoundingClientRect();go(e.clientX-r.left<r.width/3?-1:1)});
 st.addEventListener('pointercancel',()=>{clearTimeout(hT);t0=0;if(held){held=false;V[slot].play()}});
 document.addEventListener('keydown',e=>{if(!started)return;if(e.key==='ArrowRight'||e.key===' ')go(1);if(e.key==='ArrowLeft')go(-1)});
 document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)V[slot].pause();else if(started&&!ended&&!held)V[slot].play()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)V[slot].pause();else if(started&&!ended&&!held){lastMove=performance.now();V[slot].play()}});
 prep(V[0],0);pump();
 document.getElementById('go').addEventListener('click',()=>{started=true;document.getElementById('start').style.display='none';
   show(0)});
