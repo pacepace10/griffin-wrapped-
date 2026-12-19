@@ -32,7 +32,7 @@ img{display:block;max-width:100%}
 #flash.go{animation:flash .45s ease-out}
 @keyframes flash{0%{opacity:.8}100%{opacity:0}}
 #rainc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:55}
-body.shake main{animation:shake .5s cubic-bezier(.36,.07,.19,.97)}
+.ch.shake{animation:shake .5s cubic-bezier(.36,.07,.19,.97)}
 @keyframes shake{10%,90%{transform:translate(-2px,1px)}20%,80%{transform:translate(4px,-2px)}30%,50%,70%{transform:translate(-6px,2px)}40%,60%{transform:translate(6px,-1px)}}
 /* HUD */
 #hud{position:fixed;left:0;right:0;top:0;z-index:50;padding:max(8px,env(safe-area-inset-top)) 12px 8px;display:flex;flex-direction:column;gap:6px;background:linear-gradient(#05070dee,#05070d99 70%,#05070d00);pointer-events:none}
@@ -57,10 +57,9 @@ main{position:relative;z-index:2}
 #routewrap{position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:1;overflow:visible}
 #routewrap svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
 #rbase{fill:none;stroke:#ffffff2e;stroke-width:3;stroke-dasharray:10 9;stroke-linecap:round}
-#rprog{fill:none;stroke:var(--gold);stroke-width:4.5;stroke-linecap:round;transition:stroke-dashoffset .9s ease}#rglow{fill:none;stroke:#e7bf6b40;stroke-width:12;stroke-linecap:round;transition:stroke-dashoffset .9s ease}
-#rclip{position:absolute;left:0;top:0;width:100%}#rinner{position:absolute;left:0;top:0;width:100%}
-.ch.off [data-wc]{will-change:auto!important}#rinner svg,#route{position:absolute;left:0;top:0;width:100%;height:100%}
-.ch.off,.ch.off *{animation-play-state:paused!important}
+.rprog{fill:none;stroke:var(--gold);stroke-width:4.5;stroke-linecap:round;transition:stroke-dashoffset .9s ease}.rglow{fill:none;stroke:#e7bf6b40;stroke-width:12;stroke-linecap:round;transition:stroke-dashoffset .9s ease}
+
+.ch.off .anim{animation-play-state:paused!important}
 .rmark rect{fill:#101c33;stroke:var(--gold);stroke-width:1.5}
 .rmark text{font:400 12px Anton,sans-serif;fill:#fff;letter-spacing:1px}
 .rmark.hit rect{fill:var(--gold)}.rmark.hit text{fill:#1a1208}
@@ -703,6 +702,12 @@ body.loading #intro *{animation-play-state:paused!important}
 #full-time .btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #full-time .ft-jumbo{position:relative;z-index:2}
 
+
+/* lite tier (older phones): hold a few purely decorative loops still and drop half the snow; nothing else changes */
+html.lite #kit-drop .kd-rays,html.lite #s2-runin .s2r-rays,html.lite #s3-gta .sg-corona{animation:none!important}
+html.lite #s2-runin .s2r-smoke i{animation-duration:9s!important}
+html.lite #s3-december .sd-snow i:nth-child(2n){display:none}
+html.lite #jball{filter:none}
 /* ===== short cut: only the key moments (same set as the 17-screen version) ===== */
 #s1-goals-gb,#s2-chaos .s2c-pol,#s2-chaos-heat,#s2-runin-dep,#s2-runin .s2r-body,#s2-runin-bday,
 #kit-drop .kd-look,#kit-drop-card,#s3-gta .sg-polaroid,#s3-gta .sg-brollies,#s3-gta .sg-coda,
@@ -726,7 +731,7 @@ body.loading #ap{opacity:0}
   <div id="form" aria-hidden="true"></div>
 </header>
 <main id="main">
-  <div id="routewrap" aria-hidden="true"><svg id="route"><path id="rbase"/></svg><div id="rclip"><div id="rinner"><svg id="route2"><path id="rglow"/><path id="rprog"/></svg></div></div><svg id="route3" style="position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible"><g id="rmarks"></g></svg><div id="jball"><svg viewBox="0 0 100 100"><use href="#bl"/></svg></div></div>
+  <div id="routewrap" aria-hidden="true"><svg id="route"><path id="rbase"/><g id="rsegs"></g><g id="rmarks"></g></svg><div id="jball"><svg viewBox="0 0 100 100"><use href="#bl"/></svg></div></div>
   <section class="ch" id="intro" data-theme="#0b0f1f" data-month="KICK-OFF">
     <div class="lights"><i></i><i></i></div>
     <div class="in">
@@ -1512,7 +1517,7 @@ body.loading #ap{opacity:0}
 
 </script>
 <script>
-gsap.registerPlugin(ScrollTrigger);ScrollTrigger.config({limitCallbacks:true,ignoreMobileResize:true});gsap.ticker.lagSmoothing(500,33);
+gsap.registerPlugin(ScrollTrigger);ScrollTrigger.config({limitCallbacks:false,ignoreMobileResize:true});gsap.ticker.lagSmoothing(500,33);
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1549,22 +1554,31 @@ function setSound(on){soundOn=on;const b=$('#snd');b.textContent=on?'Sound on':'
 $('#snd').addEventListener('click',()=>setSound(!soundOn));
 $('#snd2').addEventListener('click',()=>setSound(!soundOn));
 function pulse(){}
-function shake(){document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');buzz(60)}
-function flash(){const f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go')}
+function shake(){buzz(60);if(reduced)return;const y=innerHeight/2,c=CH.find(c=>{const r=c.getBoundingClientRect();return r.top<=y&&r.bottom>=y});if(!c)return;c.classList.remove('shake');requestAnimationFrame(()=>c.classList.add('shake'));clearTimeout(c.__sh);c.__sh=setTimeout(()=>c.classList.remove('shake'),650)}
+function flash(){const f=$('#flash');f.classList.remove('go');requestAnimationFrame(()=>f.classList.add('go'))}
+/* ---------- performance tier ----------
+   Older/smaller phones (iPhone 11, XR, SE: 2x screens up to 414px wide, or Android with 4 GB memory or less) start in "lite":
+   half the confetti, a few decorative loops held still, half the snow. If any phone still struggles while you scroll,
+   it switches to lite on the fly. Everything else, layout, scenes, games, sound, is identical. Add ?full or ?lite to force one. */
+let J_LITE=(()=>{const q=location.search;if(/[?&]full\b/.test(q))return false;if(/[?&]lite\b/.test(q))return true;
+  const ua=navigator.userAgent,ios=/iPhone|iPod/.test(ua),dpr=devicePixelRatio||1,sw=Math.min(screen.width,screen.height);
+  if(ios)return dpr<3&&sw<=414;if(navigator.deviceMemory&&navigator.deviceMemory<=4)return true;return false})();
+function goLite(){if(J_LITE&&document.documentElement.classList.contains('lite'))return;J_LITE=true;document.documentElement.classList.add('lite');if(window.J)J.lite=true}
+if(J_LITE)document.documentElement.classList.add('lite');
 /* ---------- particles ---------- */
 const fx=$('#fx'),fc=fx.getContext('2d');let parts=[],fxOn=false,D=1;
-function sizeFx(){D=Math.min(1.5,devicePixelRatio||1);fx.width=innerWidth*D;fx.height=innerHeight*D}
+function sizeFx(){D=J_LITE?1:Math.min(1.5,devicePixelRatio||1);const w=Math.round(innerWidth*D),h=Math.round(innerHeight*D);if(fx.width!==w||fx.height!==h){fx.width=w;fx.height=h}}
 function startFx(){if(!fxOn){fxOn=true;requestAnimationFrame(tick)}}
-function confetti(n=140,cols=['#e7bf6b','#ffffff','#b7a3ec','#55288c']){if(reduced)return;sizeFx();const W=fx.width;for(let k=0;k<n;k++)parts.push({k:'c',x:W/2+(Math.random()-.5)*W*.4,y:fx.height*.45,vx:(Math.random()-.5)*16*D,vy:(-Math.random()*16-6)*D,r:Math.random()*Math.PI,vr:(Math.random()-.5)*.4,w:(6+Math.random()*7)*D,c:cols[k%cols.length],life:1,g:.45,f:.006});startFx()}
-function firework(x,y,col){if(reduced)return;if(!fx.width)sizeFx();const n=60;for(let k=0;k<n;k++){const a=k/n*Math.PI*2,v=(3+Math.random()*4)*D;parts.push({k:'s',x:x*D,y:y*D,vx:Math.cos(a)*v,vy:Math.sin(a)*v,w:2.4*D,c:col,life:1,g:.06,f:.014})}boom();startFx()}
-function fireworks(n=5){sizeFx();const W=innerWidth,H=innerHeight,cols=['#e7bf6b','#ffffff','#b7a3ec','#ff7ad9','#7affd4'];for(let k=0;k<n;k++)setTimeout(()=>firework(W*(.2+Math.random()*.6),H*(.15+Math.random()*.35),cols[k%cols.length]),k*380)}
+function confetti(n=140,cols=['#e7bf6b','#ffffff','#b7a3ec','#55288c']){if(reduced)return;if(J_LITE)n=Math.round(n*.5);n=Math.min(n,Math.max(0,320-parts.length));sizeFx();const W=fx.width;for(let k=0;k<n;k++)parts.push({k:'c',x:W/2+(Math.random()-.5)*W*.4,y:fx.height*.45,vx:(Math.random()-.5)*16*D,vy:(-Math.random()*16-6)*D,r:Math.random()*Math.PI,vr:(Math.random()-.5)*.4,w:(6+Math.random()*7)*D,c:cols[k%cols.length],life:1,g:.45,f:.006});startFx()}
+function firework(x,y,col){if(reduced)return;if(!fx.width)sizeFx();const n=J_LITE?36:60;for(let k=0;k<n;k++){const a=k/n*Math.PI*2,v=(3+Math.random()*4)*D;parts.push({k:'s',x:x*D,y:y*D,vx:Math.cos(a)*v,vy:Math.sin(a)*v,w:2.4*D,c:col,life:1,g:.06,f:.014})}boom();startFx()}
+function fireworks(n=5){if(J_LITE)n=Math.ceil(n*.5);sizeFx();const W=innerWidth,H=innerHeight,cols=['#e7bf6b','#ffffff','#b7a3ec','#ff7ad9','#7affd4'];for(let k=0;k<n;k++)setTimeout(()=>firework(W*(.2+Math.random()*.6),H*(.15+Math.random()*.35),cols[k%cols.length]),k*380)}
 function fire(x,y){if(reduced)return;sizeFx();for(let k=0;k<90;k++){const a=Math.PI*(1.05+Math.random()*.25),v=(6+Math.random()*9)*D;parts.push({k:'f',x:x*D,y:y*D,vx:Math.cos(a)*v,vy:Math.sin(a)*v,w:(10+Math.random()*16)*D,life:1,g:-.05,f:.02})}startFx()}
-function tick(){fc.clearRect(0,0,fx.width,fx.height);parts=parts.filter(p=>p.life>0&&p.y<fx.height+60);
+function tick(){fc.setTransform(1,0,0,1,0,0);fc.clearRect(0,0,fx.width,fx.height);parts=parts.filter(p=>p.life>0&&p.y<fx.height+60);
   for(const p of parts){p.vy+=p.g*D;p.x+=p.vx;p.y+=p.vy;p.vx*=.985;p.life-=p.f;
-    if(p.k==='c'){p.r+=p.vr;fc.save();fc.translate(p.x,p.y);fc.rotate(p.r);fc.fillStyle=p.c;fc.fillRect(-p.w/2,-p.w/4,p.w,p.w/2);fc.restore()}
+    if(p.k==='c'){p.r+=p.vr;const co=Math.cos(p.r),si=Math.sin(p.r);fc.setTransform(co,si,-si,co,p.x,p.y);fc.fillStyle=p.c;fc.fillRect(-p.w/2,-p.w/4,p.w,p.w/2)}
     else if(p.k==='s'){fc.globalAlpha=Math.max(0,p.life);fc.fillStyle=p.c;fc.beginPath();fc.arc(p.x,p.y,p.w,0,7);fc.fill();fc.globalAlpha=1}
     else{fc.globalAlpha=Math.max(0,p.life)*.9;const h=40+(1-p.life)*-40;fc.fillStyle=`hsl(${Math.max(0,h)},100%,${50+p.life*20}%)`;fc.beginPath();fc.arc(p.x,p.y,p.w*(1.3-p.life*.6),0,7);fc.fill();fc.globalAlpha=1}}
-  if(parts.length)requestAnimationFrame(tick);else{fxOn=false;fc.clearRect(0,0,fx.width,fx.height)}}
+  fc.setTransform(1,0,0,1,0,0);if(parts.length)requestAnimationFrame(tick);else{fxOn=false;fc.clearRect(0,0,fx.width,fx.height)}}
 const rc=$('#rainc'),rx=rc.getContext('2d');let drops=[],raining=false;
 function rain(on){if(on===raining)return;raining=on;if(on){rc.width=innerWidth;rc.height=innerHeight;drops=Array.from({length:90},()=>({x:Math.random()*rc.width,y:Math.random()*rc.height,l:10+Math.random()*16,v:9+Math.random()*8}));requestAnimationFrame(rtick)}else rx.clearRect(0,0,rc.width,rc.height)}
 function rtick(){if(!raining)return;rx.clearRect(0,0,rc.width,rc.height);rx.strokeStyle='rgba(200,215,255,.45)';rx.lineWidth=1.3;rx.beginPath();for(const d of drops){rx.moveTo(d.x,d.y);rx.lineTo(d.x-2,d.y+d.l);d.y+=d.v;d.x-=.6;if(d.y>rc.height){d.y=-20;d.x=Math.random()*rc.width}}rx.stroke();requestAnimationFrame(rtick)}
@@ -1574,7 +1588,7 @@ const J={chapters:{},reduced,later,
   ch(id,def){this.chapters[id]=def},
   sfx:{whistle,cheer,groan,thud,huh,scratch,clunk,boom,swoosh,ding,floodlight},
   confetti,fireworks,fire,shake,flash,buzz,rain,countUp,
-  sound:()=>soundOn};
+  sound:()=>soundOn,get lite(){return J_LITE},set lite(v){}};
 window.J=J;
 /* ===== s1-goals ===== */
 ;(function(){
@@ -1663,7 +1677,7 @@ J.ch(ID,{
     let lastScene=-1;
     const tl=gsap.timeline({defaults:{ease:'none'},scrollTrigger:{trigger:q('#s1-goals-scrub'),start:'top 45%',end:'bottom bottom',scrub:.5},
       onUpdate(){const t=tl.time(),p=tl.progress(),secs=t*1.9,ss=Math.floor(secs),ff=Math.floor((secs-ss)*25);
-        tc.textContent='00:'+String(ss).padStart(2,'0')+':'+String(ff).padStart(2,'0');
+        const tcs='00:'+String(ss).padStart(2,'0')+':'+String(ff).padStart(2,'0');if(tc.__t!==tcs){tc.__t=tcs;tc.textContent=tcs}
         fill.style.transform=`scaleX(${p.toFixed(4)})`;head.style.transform=`translateX(${(p*100).toFixed(2)}%)`;
         const sc=t<CUT2?0:t<CUT3?1:2;
         if(sc!==lastScene){lastScene=sc;scenes.forEach((s,i)=>s.classList.toggle('on',i===sc));chap.forEach((s,i)=>s.classList.toggle('on',i===sc));nn.textContent=(sc+1)+'/3'}
@@ -1869,7 +1883,7 @@ J.ch(ID,{
     function bump(k){const [ix,iy]=IMP[k];
       gsap.fromTo(mesh,{scale:1.1,transformOrigin:`${(ix*100).toFixed(0)}% ${(iy*100).toFixed(0)}%`},{scale:1,duration:.9,ease:'elastic.out(1,.32)',overwrite:true});
       gsap.fromTo(pop,{x:ix*W,y:iy*H,scale:.3,opacity:1},{scale:1.4,opacity:0,duration:.6,ease:'power2.out',overwrite:true});
-      them.classList.remove('hit');void them.offsetWidth;them.classList.add('hit')}
+      them.classList.remove('hit');requestAnimationFrame(()=>them.classList.add('hit'))}
     function net(p){
       let g=0,bs=null;
       S.forEach((s,k)=>{const imp=s+FL;if(p>=imp)g=k+1;
@@ -2385,7 +2399,7 @@ const formEls=[...$('#form').children];
 let tallyN=0;const counts={W:0,D:0,L:0};
 function renderTally(){$('#tw').textContent='W '+counts.W;$('#td').textContent='D '+counts.D;$('#tl').textContent='L '+counts.L}
 function setTally(n){n=Math.max(0,Math.min(allGames.length,n));if(n===tallyN)return;
-  while(tallyN<n){const r=allGames[tallyN];const e=formEls[tallyN];e.className=r==='?'?'Q':r;e.classList.add('new');setTimeout(()=>e.classList.remove('new'),400);if(counts[r]!==undefined){counts[r]++;const t={W:'#tw',D:'#td',L:'#tl'}[r];const el=$(t);el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump')}tallyN++}
+  while(tallyN<n){const r=allGames[tallyN];const e=formEls[tallyN];e.className=r==='?'?'Q':r;e.classList.add('new');setTimeout(()=>e.classList.remove('new'),400);if(counts[r]!==undefined){counts[r]++;const t={W:'#tw',D:'#td',L:'#tl'}[r];const el=$(t);el.classList.remove('bump');requestAnimationFrame(()=>el.classList.add('bump'))}tallyN++}
   while(tallyN>n){tallyN--;const r=allGames[tallyN];formEls[tallyN].className='';if(counts[r]!==undefined)counts[r]--}
   renderTally()}
 // games tick in one by one as each chapter's middle passes
@@ -2396,8 +2410,32 @@ CH.forEach(c=>{const def=J.chapters[c.id]||{};
   ScrollTrigger.create({trigger:c,start:'top 60%',end:'bottom 40%',
     onToggle:self=>{if(self.isActive){if(c.dataset.theme)document.body.style.setProperty('--theme',c.dataset.theme);try{def.enter&&def.enter(c)}catch(e){console.error(e)}}else{try{def.leave&&def.leave(c)}catch(e){console.error(e)}}}})});
 CH.forEach(c=>{const def=J.chapters[c.id];if(def&&def.init){try{def.init(c)}catch(e){console.error(e)}}});
-// keep every animated element on its own GPU layer so scroll scrubs move pixels instead of repainting
-gsap.globalTimeline.getChildren(true,true,false).forEach(t=>{const v=t.vars||{};if(!Object.keys(v).some(k=>/^(x|y|xPercent|yPercent|scale|scaleX|scaleY|rotation|rotate|rotationX|rotationY|opacity|autoAlpha)$/.test(k)))return;(t.targets?t.targets():[]).forEach(e=>{if(e instanceof HTMLElement||e instanceof SVGSVGElement)e.style.willChange='transform,opacity';e.setAttribute('data-wc','')})});
+// ---------- performance engine (19 Dec) ----------
+// Replaces the old "every animated element gets will-change forever" rule, which gave iPhones hundreds of GPU layers.
+(function(){
+ const PROPS=/^(x|y|xPercent|yPercent|scale|scaleX|scaleY|rotation|rotate|rotationX|rotationY|opacity|autoAlpha)$/;
+ const isScrub=st=>st.vars&&st.vars.scrub!==undefined&&st.vars.scrub!==false&&st.animation;
+ const layerTargets=a=>{const out=new Set();const kids=a.getChildren?a.getChildren(true,true,false):[a];
+   kids.forEach(t=>{if(!t.targets||!Object.keys(t.vars||{}).some(k=>PROPS.test(k)))return;t.targets().forEach(e=>{if(e instanceof HTMLElement||e instanceof SVGSVGElement)out.add(e)})});return [...out]};
+ // 1. Short scroll-scrubbed reveals (a title sliding in, a medal swinging, a cracker arriving) read the same as a one-shot
+ //    animation, but scrubbing re-renders them on every scroll frame. They now play once, on their own, when they come into view.
+ //    The four big "scroll is the remote control" scenes stay scrubbed, and so do the long single-layer parallax moves.
+ const KEEP=['#s1-goals-scrub','#kit-drop-track','#s3-gta-track','#full-time-scrub'];
+ let once=0;
+ ScrollTrigger.getAll().forEach(st=>{if(!isScrub(st))return;const trg=st.trigger;
+   if(!trg||KEEP.some(sel=>trg.matches(sel))||st.end-st.start>=700)return;
+   const a=st.animation,v=st.vars,range=st.end-st.start;st.kill(false,true);a.pause(0);
+   const dur=Math.min(1.5,Math.max(.75,range/380));let done=false;
+   const play=()=>{if(done)return;done=true;gsap.to(a,{progress:1,duration:dur,ease:'power2.out'})};
+   ScrollTrigger.create({trigger:trg,start:v.start||'top bottom',end:'max',onEnter:play});once++});
+ // 2. Scenes that stay scrubbed get GPU layers only while they are near the screen, and give them back afterwards.
+ let managed=0;
+ ScrollTrigger.getAll().forEach(st=>{if(!isScrub(st))return;const els=layerTargets(st.animation).slice(0,8);if(!els.length)return;managed+=els.length;
+   ScrollTrigger.create({trigger:st.trigger,start:()=>st.start-innerHeight*.6,end:()=>st.end+innerHeight*.6,
+     onToggle:self=>{const w=self.isActive?'transform,opacity':'';els.forEach(e=>e.style.willChange=w)}})});
+ // 3. Endless GSAP loops (bobbing, shines, wobbles) pause when their chapter is off screen, like the CSS loops already do.
+ window.__perf={once,managed,keep:KEEP.length};
+})();
 
 // flatten big runs of static dots (crowds, stars) into one cached picture, so the phone paints them once instead of every frame
 (function(){const tw=new Set();gsap.globalTimeline.getChildren(true,true,false).forEach(t=>(t.targets?t.targets():[]).forEach(e=>tw.add(e)));
@@ -2419,32 +2457,45 @@ gsap.globalTimeline.getChildren(true,true,false).forEach(t=>{const v=t.vars||{};
     i=j}})});
  window.__flat=n})();
 // route through each chapter
-const rw=$('#routewrap'),rb=$('#rbase'),rp=$('#rprog'),ball=$('#jball');let rg=null,samples=[],RL=0,RH=1,marks=null,lastClock='',lastY=-1;
-function buildRoute(){rw.style.height='0px';$('#rclip').style.height='0px';$('#rinner').style.height='0px';const W=document.documentElement.clientWidth,H=$('#main').scrollHeight;rw.style.height=H+'px';RH=H;['#route','#route2','#route3'].forEach(i=>$(i).setAttribute('viewBox',`0 0 ${W} ${H}`));$('#rclip').style.height=H+'px';$('#rinner').style.height=H+'px';lastY=-1;
+const rw=$('#routewrap'),rb=$('#rbase'),ball=$('#jball');let samples=[],RL=0,RH=1,marks=null,segs=[],lastClock='',lastHit=-2,routeW=0;
+// one SVG holds the dotted route, the gold trail and the month markers. The gold trail is split into one short path per chapter,
+// so when it grows only that chapter-sized piece is repainted, never the whole page-tall route.
+function buildRoute(){rw.style.height='0px';const W=document.documentElement.clientWidth,H=$('#main').scrollHeight;rw.style.height=H+'px';RH=H;routeW=W;$('#route').setAttribute('viewBox',`0 0 ${W} ${H}`);
   const pts=[];CH.forEach((c,k)=>{const y=c.offsetTop+(k===0?c.offsetHeight-12:Math.min(c.offsetHeight*.5,innerHeight*.5)),x=k===0?W/2:(k%2?W*.12:W*.88);pts.push([x,y,c.dataset.month||''])});
   const last=CH[CH.length-1];pts.push([W/2,last.offsetTop+last.offsetHeight-40,'']);
-  let d=`M${pts[0][0]} ${pts[0][1]}`;for(let k=1;k<pts.length;k++){const[a,b]=[pts[k-1],pts[k]],dy=(b[1]-a[1])*.5;d+=` C${a[0]} ${a[1]+dy} ${b[0]} ${b[1]-dy} ${b[0]} ${b[1]}`}
-  rb.setAttribute('d',d);rp.setAttribute('d',d);$('#rglow').setAttribute('d',d);RL=rp.getTotalLength();marks=null;lastY=-99;rg=$('#rglow');[rp,rg].forEach(x=>{x.style.strokeDasharray=RL;x.style.strokeDashoffset=RL});
-  samples=[];for(let s=0;s<=RL;s+=6){const q=rp.getPointAtLength(s);samples.push([s,q.x,q.y])}
-  $('#rmarks').innerHTML=pts.slice(1,-1).map((p,k)=>p[2]?`<g class="rmark" data-y="${p[1]}" transform="translate(${p[0]} ${p[1]})"><rect x="-26" y="-12" width="52" height="24" rx="12"/><text text-anchor="middle" y="5">${p[2]}</text></g>`:'').join('');
-  placeBall()}
-let lastS=0;
+  const seg=k=>{const a=pts[k-1],b=pts[k],dy=(b[1]-a[1])*.5;return ` C${a[0]} ${a[1]+dy} ${b[0]} ${b[1]-dy} ${b[0]} ${b[1]}`};
+  let d=`M${pts[0][0]} ${pts[0][1]}`,sh='';for(let k=1;k<pts.length;k++){const c=seg(k);d+=c;const sd=`M${pts[k-1][0]} ${pts[k-1][1]}`+c;sh+=`<path class="rglow" d="${sd}"/><path class="rprog" d="${sd}"/>`}
+  rb.setAttribute('d',d);const sg=$('#rsegs');sg.innerHTML=sh;segs=[];const ps=[...sg.children];
+  for(let k=0;k<ps.length;k+=2){const L=ps[k+1].getTotalLength()+2;[ps[k],ps[k+1]].forEach(x=>{x.style.transition='none';x.style.strokeDasharray=L;x.style.strokeDashoffset=L});segs.push([ps[k],ps[k+1],L])}
+  sg.getBoundingClientRect();ps.forEach(x=>x.style.transition='');
+  RL=rb.getTotalLength();samples=[];for(let q=0;q<=RL;q+=6){const pt=rb.getPointAtLength(q);samples.push([q,pt.x,pt.y])}
+  $('#rmarks').innerHTML=pts.slice(1,-1).map((p,k)=>p[2]?`<g class="rmark" data-y="${p[1]}" data-i="${k+1}" transform="translate(${p[0]} ${p[1]})"><rect x="-26" y="-12" width="52" height="24" rx="12"/><text text-anchor="middle" y="5">${p[2]}</text></g>`:'').join('');
+  marks=null;lastHit=-2;placeBall()}
 function placeBall(){if(!samples.length)return;const target=scrollY+innerHeight*.62;let lo=0,hi=samples.length-1;while(lo<hi){const m=(lo+hi)>>1;if(samples[m][2]<target)lo=m+1;else hi=m}
   // y is not strictly monotonic on curves, but close enough: take first sample at/after target
   const s=samples[lo];ball.style.transform=`translate3d(${s[1].toFixed(1)}px,${s[2].toFixed(1)}px,0) rotate(${(s[0]*1.6).toFixed(0)}deg)`;
-  if(!marks)marks=$$('.rmark').map(m=>[m,+m.dataset.y,false]);let ch=false;for(const m of marks){const h=m[1]<target;if(h!==m[2]){m[2]=h;ch=true;m[0].classList.toggle('hit',h)}}
-  // the gold trail only grows when the ball reaches a month stop (no repaint of the long route on every scroll frame)
-  if(ch||lastY<0){let yl=-1;for(const m of marks)if(m[2])yl=Math.max(yl,m[1]);let L=0;if(yl>=0){for(const q of samples){if(q[2]>=yl){L=q[0];break}}}
-    if(L!==lastY){lastY=L;const o=Math.max(0,RL-L);rp.style.strokeDashoffset=o;rg.style.strokeDashoffset=o}}
+  if(!marks)marks=$$('.rmark').map(m=>[m,+m.dataset.y,false,+m.dataset.i]);let hit=0;
+  for(const m of marks){const h=m[1]<target;if(h!==m[2]){m[2]=h;m[0].classList.toggle('hit',h)}if(h)hit=Math.max(hit,m[3])}
+  // the gold trail only changes when the ball reaches (or leaves) a month stop
+  if(hit!==lastHit){lastHit=hit;segs.forEach((g,k)=>{const o=k<hit?0:g[2];if(g[1].__o!==o){g[1].__o=o;g[0].style.strokeDashoffset=o;g[1].style.strokeDashoffset=o}})}
   const p=Math.min(1,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight));const c=p>.995?"90+'":Math.round(p*90)+"'";if(c!==lastClock){lastClock=c;$('#clock').textContent=c}}
+
+// watch real frame times while the reader scrolls; a phone that keeps dropping frames switches to lite on the fly
+(function(){if(J_LITE)return;let lastScroll=0,running=false,prev=0,n=0,slow=0;
+  const f=t=>{if(J_LITE){running=false;return}if(prev){const dt=t-prev;n++;if(dt>26)slow++;if(n>=90){if(slow/n>.3){goLite();running=false;return}n=0;slow=0}}prev=t;
+    if(performance.now()-lastScroll<200)requestAnimationFrame(f);else{running=false;prev=0}};
+  addEventListener('scroll',()=>{lastScroll=performance.now();if(!running){running=true;prev=0;requestAnimationFrame(f)}},{passive:true})})();
 try{history.scrollRestoration='manual'}catch(e){}
 let saveT;addEventListener('scroll',()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{sessionStorage.setItem('gw-y',String(Math.round(scrollY)))}catch(e){}},250)},{passive:true});
 addEventListener('load',()=>{let y=0;try{y=+sessionStorage.getItem('gw-y')||0}catch(e){}if(y>0)setTimeout(()=>scrollTo(0,y),60)});
 $('#go').addEventListener('click',()=>{const f=CH.find(c=>c.id!=='intro');if(f)scrollTo({top:f.offsetTop,behavior:'smooth'})});
 let pbq=false;addEventListener('scroll',()=>{if(!pbq){pbq=true;requestAnimationFrame(()=>{pbq=false;placeBall()})}},{passive:true});
 // pause CSS animations in chapters far from the screen
-const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('off',!e.isIntersecting)),{rootMargin:'15% 0px'});CH.forEach(c=>io.observe(c));
-let rT;addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(()=>{ScrollTrigger.refresh();buildRoute()},200)});
+CH.forEach(c=>c.querySelectorAll('*').forEach(e=>{const n=getComputedStyle(e).animationName;if(n&&n!=='none')e.classList.add('anim')}));
+const loopsIn=c=>gsap.globalTimeline.getChildren(true,true,true).filter(t=>t.vars&&t.vars.repeat===-1&&!t.paused()&&(t.targets?t.targets():[]).some(e=>e&&e.nodeType===1&&c.contains(e)));
+const io=new IntersectionObserver(es=>es.forEach(e=>{const c=e.target,off=!e.isIntersecting;if(c.classList.contains('off')===off)return;c.classList.toggle('off',off);
+  if(off){c.__loops=loopsIn(c);c.__loops.forEach(t=>t.pause())}else if(c.__loops){c.__loops.forEach(t=>t.resume());c.__loops=null}}),{rootMargin:'15% 0px'});CH.forEach(c=>io.observe(c));
+let rT;addEventListener('resize',()=>{if(document.documentElement.clientWidth===routeW)return;clearTimeout(rT);rT=setTimeout(()=>{ScrollTrigger.refresh();buildRoute()},200)});
 addEventListener('load',()=>{ScrollTrigger.refresh();buildRoute()});
 document.fonts&&document.fonts.ready.then(()=>{ScrollTrigger.refresh();buildRoute()});
 // short cut: drop the scroll triggers of parts that are hidden, so they never fire sounds or work off-screen
