@@ -14,7 +14,8 @@
 <style>
 :root{color-scheme:dark;--pur:#55288c;--lil:#b7a3ec;--navy:#101c33;--gold:#e7bf6b;--grass:#1d6b3c;--grass2:#22794a;--red:#e2403a;--blue:#2f7cf6;--ink:#fff;--hud:64px}
 *{box-sizing:border-box;min-width:0}
-html{overscroll-behavior:none;background:#05070d;scroll-behavior:auto;-webkit-text-size-adjust:100%}
+html{overscroll-behavior:none;background:#05070d;scroll-behavior:auto;-webkit-text-size-adjust:100%;touch-action:pan-y}
+/* Safari ignores user-scalable=no, so pinch/double-tap zoom is switched off with touch-action (vertical scrolling and taps only) */
 body{margin:0;color:var(--ink);font:500 17px/1.4 Barlow,system-ui,sans-serif;background-color:#0b0f1f;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 #main{position:relative;overflow-x:clip;width:100%}.ch{overflow-x:clip}
 @supports not (overflow:clip){#main,.ch{overflow-x:hidden}}
@@ -62,7 +63,7 @@ main{position:relative;z-index:2}
 .rmark rect{fill:#101c33;stroke:var(--gold);stroke-width:1.5}
 .rmark text{font:400 12px Anton,sans-serif;fill:#fff;letter-spacing:1px}
 .rmark.hit rect{fill:var(--gold)}.rmark.hit text{fill:#1a1208}
-#jball{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;z-index:1;pointer-events:none}
+#jball{position:fixed;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;z-index:1;pointer-events:none}
 #jball img{position:absolute;left:-14px;top:-14px;width:62px;height:62px;max-width:none;max-height:none;display:block}
 #jball svg{filter:drop-shadow(0 6px 6px #0008)}
 #jball svg{width:100%;height:100%;display:block}
@@ -1594,6 +1595,8 @@ function flash(){if(MUTE)return;const f=$('#flash');f.classList.remove('go');req
    last five (below 85% of the refresh rate, e.g. under 51 fps) step down to "lite"; stepping back up needs 15 clean windows in a
    row, and the tier changes at most twice, so it never flickers. The tier is kept for the visit (sessionStorage).
    ?full or ?lite pins a tier, ?debugPerf shows the live numbers. */
+// no pinch zoom on iPhone (backup for touch-action): Safari's own gesture events, they only fire for two-finger pinches
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 const PERF=(()=>{const q=location.search,pin=/[?&]full\b/i.test(q)?'full':/[?&]lite\b/i.test(q)?'lite':null;
   let kept=null;try{kept=sessionStorage.getItem('gw-tier')}catch(e){}
   return {tier:pin||(kept==='lite'?'lite':'full'),pinned:!!pin,why:pin?'pinned by URL':kept==='lite'?'kept from this visit':'start',
@@ -2603,11 +2606,13 @@ function buildRoute(){const W=document.documentElement.clientWidth;routeW=W;rw.s
   rw.innerHTML=html+mk;const ps=[...rw.querySelectorAll('.rseg')];segs=ps.map((p,k)=>[p.children[1],p.children[2],lens[k]]);
   requestAnimationFrame(()=>requestAnimationFrame(()=>segs.forEach(g=>{g[0].style.transition='';g[1].style.transition=''})));
   marks=null;lastHit=-2;lastBall='';placeBall()}
+// the ball is pinned to the screen (position:fixed) at the height where it meets the route, so while Safari scrolls the page on
+// its own thread the ball does not wobble up and down; only its sideways position and spin follow the route.
 // the only per-frame scroll work: ball position (binary search in a precomputed table), month stops, trail, clock, tally.
 // Reads only scrollY/innerHeight, writes only what changed.
 function placeBall(){if(!samples.length)return;const sy=scrollY,vh=innerHeight,target=sy+vh*.62;let lo=0,hi=samples.length-1;while(lo<hi){const m=(lo+hi)>>1;if(samples[m][2]<target)lo=m+1;else hi=m}
   const s=samples[lo],r=lo?samples[lo-1]:s,f=s===r||s[2]===r[2]?1:Math.max(0,Math.min(1,(target-r[2])/(s[2]-r[2]))),
-    bx=r[1]+(s[1]-r[1])*f,by=r[2]+(s[2]-r[2])*f,ba=(r[0]+(s[0]-r[0])*f)*1.6,tf=`translate(${bx.toFixed(1)}px,${by.toFixed(1)}px) rotate(${ba.toFixed(1)}deg)`;if(tf!==lastBall){lastBall=tf;ball.style.transform=tf}
+    bx=r[1]+(s[1]-r[1])*f,by=r[2]+(s[2]-r[2])*f,ba=(r[0]+(s[0]-r[0])*f)*1.6,tf=`translate(${bx.toFixed(1)}px,${(by-sy).toFixed(1)}px) rotate(${ba.toFixed(1)}deg)`;if(tf!==lastBall){lastBall=tf;ball.style.transform=tf}
   if(!marks)marks=$$('.rmark').map(m=>[m,+m.dataset.y,false,+m.dataset.i]);let hit=0;
   for(const m of marks){const h=m[1]<target;if(h!==m[2]){m[2]=h;m[0].classList.toggle('hit',h)}if(h)hit=Math.max(hit,m[3])}
   if(hit!==lastHit){lastHit=hit;segs.forEach((g,k)=>{const o=k<hit?0:g[2];if(g[1].__o!==o){g[1].__o=o;g[0].style.strokeDashoffset=o;g[1].style.strokeDashoffset=o}})}
