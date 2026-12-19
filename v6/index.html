@@ -61,20 +61,28 @@ const N=14,ids=Array.from({length:N},(_,i)=>'s'+String(i+1).padStart(2,'0'));
 const V=[document.getElementById('va'),document.getElementById('vb')];let cur=0,slot=0,started=false,held=false,ended=false;
 const bars=document.getElementById('bars');ids.forEach(()=>{const i=document.createElement('i');i.appendChild(document.createElement('b'));bars.appendChild(i)});
 const fills=[...bars.querySelectorAll('b')];
-function src(k){return 'v/'+ids[k]+'.mp4'}
-function prep(v,k){if(k>=N)return;if(v.dataset.k==k)return;v.dataset.k=k;v.poster='v/'+ids[k]+'.jpg';v.src=src(k);v.load()}
-function show(k){cur=k;ended=false;document.getElementById('end').classList.remove('on');
+// every clip is downloaded ahead (next ones first) and played from memory, so moving on never waits for the network
+const blobs={},busy={};
+function src(k){return blobs[k]||'v/'+ids[k]+'.mp4'}
+function pump(){let k=-1;for(let i=cur;i<N;i++)if(!blobs[i]&&!busy[i]){k=i;break}
+  if(k<0)for(let i=0;i<cur;i++)if(!blobs[i]&&!busy[i]){k=i;break}
+  if(k<0||Object.keys(busy).length>=2)return;busy[k]=1;
+  fetch('v/'+ids[k]+'.mp4').then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{blobs[k]=URL.createObjectURL(b);
+    // the waiting slot switches to the in-memory copy if it isn't playing yet
+    V.forEach(v=>{if(v.dataset.k==k&&v!==V[slot]){v.src=blobs[k];v.load()}})}).catch(()=>{}).finally(()=>{delete busy[k];pump()});pump()}
+function prep(v,k){if(k>=N)return;if(v.dataset.k==k&&v.getAttribute('src')===src(k))return;v.dataset.k=k;v.poster='v/'+ids[k]+'.jpg';v.src=src(k);v.load()}
+function show(k){cur=k;ended=false;document.getElementById('load').classList.remove('on');document.getElementById('end').classList.remove('on');
   const v=V[slot],o=V[1-slot];if(v.dataset.k!=k)prep(v,k);
   v.currentTime=0;const p=v.play();if(p&&p.catch)p.catch(()=>{});v.classList.add('on');o.classList.remove('on');o.pause();
   fills.forEach((f,i)=>f.style.transform=`scaleX(${i<k?1:0})`);
-  prep(o,k+1)}
+  prep(o,k+1);pump()}
 function go(d){const k=cur+d;if(k<0){V[slot].currentTime=0;V[slot].play();return}
   if(k>=N){finish();return}
   slot=(V[1-slot].dataset.k==k)?1-slot:slot;show(k)}
 function finish(){ended=true;fills.forEach(f=>f.style.transform='scaleX(1)');document.getElementById('end').classList.add('on')}
 V.forEach(v=>{v.addEventListener('ended',()=>{if(v===V[slot]&&!held)go(1)});
-  v.addEventListener('waiting',()=>{if(v===V[slot])document.getElementById('load').classList.add('on')});
-  v.addEventListener('playing',()=>{if(v===V[slot])document.getElementById('load').classList.remove('on')})});
+  v.addEventListener('waiting',()=>{if(v!==V[slot])return;clearTimeout(v.__w);v.__w=setTimeout(()=>{if(v===V[slot]&&v.readyState<3)document.getElementById('load').classList.add('on')},450)});
+  v.addEventListener('playing',()=>{clearTimeout(v.__w);if(v===V[slot])document.getElementById('load').classList.remove('on')})});
 (function tick(){const v=V[slot];if(started&&!ended&&v.duration)fills[cur].style.transform=`scaleX(${Math.min(1,v.currentTime/v.duration)})`;requestAnimationFrame(tick)})();
 // controls: tap left = back, tap right = next, hold = pause, swipe up/left = next, swipe down/right = back
 let t0=0,x0=0,y0=0,hT=0,moved=false;
@@ -90,7 +98,7 @@ st.addEventListener('pointercancel',()=>{clearTimeout(hT);t0=0;if(held){held=fal
 document.addEventListener('keydown',e=>{if(!started)return;if(e.key==='ArrowRight'||e.key===' ')go(1);if(e.key==='ArrowLeft')go(-1)});
 document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)V[slot].pause();else if(started&&!ended&&!held)V[slot].play()});
-prep(V[0],0);
+prep(V[0],0);pump();
 document.getElementById('go').addEventListener('click',()=>{started=true;document.getElementById('start').style.display='none';
   show(0)});
 document.getElementById('again').addEventListener('click',()=>{slot=0;show(0)});
