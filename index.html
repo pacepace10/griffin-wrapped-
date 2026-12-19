@@ -2554,22 +2554,26 @@ function placeBall(){if(!samples.length)return;const target=scrollY+innerHeight*
     if(PERF.pinned||document.hidden||n<20)return;const bad=eff<PERF.hz*.85;PERF.wins.push(bad);if(PERF.wins.length>5)PERF.wins.shift();
     PERF.clean=bad?0:(eff>=PERF.hz*.97?PERF.clean+1:PERF.clean);
     if(PERF.changes>=2)return;
-    if(PERF.tier==='full'&&PERF.wins.filter(Boolean).length>=3){setTier('lite',`${PERF.fps} fps while moving (budget ${PERF.hz} Hz)`);PERF.wins=[];PERF.clean=0}
+    if(PERF.tier==='full'&&PERF.wins.filter(Boolean).length>=3){setTier('lite',`${PERF.fps} fps while moving in ${PERF.at()} (budget ${PERF.hz} Hz)`);PERF.wins=[];PERF.clean=0}
     else if(PERF.tier==='lite'&&PERF.clean>=15){setTier('full','15 clean windows');PERF.wins=[];PERF.clean=0}}
   function f(t){if(prev){const dt=t-prev;
       if(dt<1000&&!document.hidden){samples.push(dt);if(samples.length>90)samples.shift();
         // the refresh budget: the shortest interval this screen keeps hitting (10th percentile), snapped to 60/90/120 Hz
         if(samples.length>=30&&samples.length%30===0){const so=[...samples].sort((a,b)=>a-b),p10=so[Math.floor(so.length*.1)];
           PERF.hz=p10<9.5?120:p10<12.5?90:60;PERF.budget=1000/PERF.hz}
+        if(!document.body.classList.contains('loading')){const c=PERF.at();const r=PERF.ch[c]||(PERF.ch[c]={n:0,d:0,w:0,j:0});r.n++;r.d+=Math.min(5,Math.max(0,Math.round(dt/PERF.budget)-1));if(dt>r.w)r.w=dt;if(dt>PERF.budget*1.5)r.j++}
         n++;PERF.frames++;sum+=dt;acc+=dt;if(dt>wmax)wmax=dt;if(dt>PERF.worstEver)PERF.worstEver=dt;
         const miss=Math.min(5,Math.max(0,Math.round(dt/PERF.budget)-1));dropped+=miss;if(dt>PERF.budget*1.5)PERF.jank++;
         if(acc>=1000){judge();acc=0;n=0;dropped=0;wmax=0;sum=0}}}
     prev=t;if(active())requestAnimationFrame(f);else{running=false;prev=0}}
+  // which chapter is in the middle of the screen (chapter tops cached per layout, so no layout reads per frame)
+  let tops=[];const cache=()=>{tops=CH.map(c=>[c.offsetTop,c.id])};cache();ScrollTrigger.addEventListener('refresh',cache);
+  PERF.ch={};PERF.at=()=>{const y=scrollY+innerHeight/2;let id=tops.length?tops[0][1]:'';for(const t of tops){if(t[0]<=y)id=t[1];else break}return id};
   const wake=()=>{if(!running){running=true;prev=0;requestAnimationFrame(f)}};
   PERF.wake=wake;
   addEventListener('scroll',()=>{lastScroll=performance.now();wake()},{passive:true});
   if(PERF.debug)wake();
-  try{const po=new PerformanceObserver(l=>l.getEntries().forEach(e=>{PERF.long++;if(e.duration>PERF.longMax)PERF.longMax=e.duration}));po.observe({type:'longtask',buffered:true});PERF.longOK=true}catch(e){}
+  try{if(!(PerformanceObserver.supportedEntryTypes||[]).includes('longtask'))throw 0;const po=new PerformanceObserver(l=>l.getEntries().forEach(e=>{PERF.long++;if(e.duration>PERF.longMax)PERF.longMax=e.duration}));po.observe({type:'longtask',buffered:true});PERF.longOK=true}catch(e){}
 })();
 try{history.scrollRestoration='manual'}catch(e){}
 // remember the place only when the page is hidden or closed (no timer churn on every scroll event)
@@ -2648,7 +2652,7 @@ if(PERF.debug)(function(){const box=document.createElement('div');box.id='perfhu
   document.body.appendChild(box);const pre=box.firstChild;
   const tag=e=>!e||e.nodeType!==1?'obj':e.id?'#'+e.id:(e.getAttribute('class')||e.tagName).toString().split(' ')[0].replace(/^/,'.');
   const col=(v,good,mid)=>v>=good?'ok':v>=mid?'mid':'bad';
-  let rep='';
+  let rep='',full='';
   function draw(){const tw=gsap.globalTimeline.getChildren(true,true,false).filter(t=>t.isActive&&t.isActive()&&t.targets);
     const names=[...new Set(tw.flatMap(t=>t.targets().slice(0,1).map(tag)))].slice(0,5);
     const sts=ScrollTrigger.getAll(),act=sts.filter(s=>s.isActive).length;
@@ -2657,13 +2661,17 @@ if(PERF.debug)(function(){const box=document.createElement('div');box.id='perfhu
     const onCh=CH.filter(c=>!c.classList.contains('off')).map(c=>c.id).join(' ');
     const fps=PERF.fps||0,h=PERF.hz;
     rep=`FPS ${fps}/${h}  tier ${PERF.tier}\nframe avg ${PERF.avg.toFixed(1)} ms, worst ${PERF.worst.toFixed(0)} (ever ${PERF.worstEver.toFixed(0)})\njank frames ${PERF.jank}, long tasks ${PERF.longOK?PERF.long+' (max '+PERF.longMax.toFixed(0)+' ms)':'n/a on this browser'}\nScrollTriggers ${act} active / ${sts.length}\nGSAP tweens running ${tw.length}${names.length?': '+names.join(' '):''}\nCSS animations running ${css.length} (${cssLoops} loops)\nchapters awake: ${onCh}\ntier reason: ${PERF.why}  y ${Math.round(scrollY)}`;
+    const rows=CH.map(c=>[c.id,PERF.ch[c.id]]).filter(r=>r[1]&&r[1].n>20).map(([id,r])=>[id,Math.round(PERF.hz*r.n/(r.n+r.d)),Math.round(r.w),r.j]);
+    const worst=[...rows].sort((a,b)=>a[1]-b[1]).slice(0,3);
+    full=rep+'\nper chapter (fps while moving, worst ms, jank):\n'+rows.map(r=>`${r[0]} ${r[1]}fps worst ${r[2]} jank ${r[3]}`).join('\n');
+    rep+=worst.length?'\nslowest: '+worst.map(r=>`${r[0]} ${r[1]}`).join(', '):'';
     pre.innerHTML=rep.replace(/^FPS (\d+)/,(m,v)=>`<b class="${col(+v,h*.95,h*.8)}">FPS ${v}</b>`)}
   setInterval(()=>{if(!box.classList.contains('min'))draw()},400);draw();
   box.addEventListener('click',e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a)return;e.stopPropagation();
     if(a==='min'){box.classList.toggle('min');e.target.textContent=box.classList.contains('min')?'Perf':'Hide'}
-    if(a==='copy'){const t=rep+'\n'+navigator.userAgent+'\nscreen '+screen.width+'x'+screen.height+' @'+devicePixelRatio;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{e.target.textContent='Copied'},()=>{prompt('Copy this:',t)});setTimeout(()=>e.target.textContent='Copy report',1500)}
+    if(a==='copy'){const t=full+'\n'+navigator.userAgent+'\nscreen '+screen.width+'x'+screen.height+' @'+devicePixelRatio;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{e.target.textContent='Copied'},()=>{prompt('Copy this:',t)});setTimeout(()=>e.target.textContent='Copy report',1500)}
     if(a==='tier'){PERF.pinned=true;setTier(PERF.tier==='lite'?'full':'lite','switched by hand')}
-    if(a==='reset'){PERF.worstEver=0;PERF.jank=0;PERF.long=0;PERF.longMax=0}draw()})})();
+    if(a==='reset'){PERF.worstEver=0;PERF.jank=0;PERF.long=0;PERF.longMax=0;PERF.ch={}}draw()})})();
 // loading screen: fonts, photos and flattened crowds are decoded before kick-off so the first scrolls don't stutter
 (function(){const L=$('#loader');if(!L)return;L.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
  const fill=$('#lfill'),txt=$('#ltxt'),words=['Pumping up the balls','Lacing the boots','Chalking the lines','Floodlights on'];let wi=0;const wt=setInterval(()=>{wi=(wi+1)%words.length;txt.textContent=words[wi]},700);
