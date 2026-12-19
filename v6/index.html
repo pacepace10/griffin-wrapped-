@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Griffin FC · Wrapped 2026</title>
+<meta name="theme-color" content="#0a0716">
+<meta property="og:title" content="Griffin FC · Wrapped 2026">
+<meta property="og:description" content="Our 2026 at Littledown. Tap through the year.">
+<meta property="og:image" content="https://pacepace10.github.io/griffin-wrapped-/cover.jpg">
+<meta property="og:type" content="website">
+<link rel="preload" href="v/s01.mp4" as="video" type="video/mp4">
+<style>
+@font-face{font-family:'Bebas Neue';src:url(BebasNeue-400.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'Barlow Condensed';font-weight:800;src:url(BarlowCondensed-800.woff2) format('woff2');font-display:swap}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#05040b;color:#fff;font-family:'Barlow Condensed',system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{position:fixed;inset:0;overflow:hidden;touch-action:none;overscroll-behavior:none}
+#app{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 60% at 50% 0%,#1d0d3a,#05040b 70%)}
+#stage{position:relative;width:min(100vw,calc(100dvh * 9 / 16));aspect-ratio:9/16;max-height:100dvh;overflow:hidden;background:#0a0716}
+@media (min-aspect-ratio:9/16){#stage{border-radius:min(2.5vh,18px)}}
+#stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#0a0716;opacity:0}
+#stage video.on{opacity:1}
+#bars{position:absolute;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));display:flex;gap:4px;z-index:5}
+#bars i{flex:1;height:3px;border-radius:2px;background:#ffffff40;overflow:hidden;position:relative}
+#bars i b{position:absolute;inset:0;background:#fff;transform-origin:0 50%;transform:scaleX(0)}
+#top{position:absolute;left:12px;right:12px;top:calc(20px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;z-index:5;font:800 13px/1 'Barlow Condensed';letter-spacing:2px;text-transform:uppercase;text-shadow:0 1px 4px #000}
+#top img{width:24px;height:24px}
+#top .sp{flex:1}
+#pz{opacity:0;transition:opacity .2s}#pz.on{opacity:1}
+#foot{position:absolute;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:center;z-index:5;font:800 11px/1 'Barlow Condensed';letter-spacing:3px;color:#ffffffa0;text-transform:uppercase;pointer-events:none}
+#tapL,#tapR{position:absolute;top:0;bottom:0;z-index:4}#tapL{left:0;width:33%}#tapR{right:0;width:67%}
+#start,#end{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:14px;padding-bottom:16%;background:linear-gradient(#0000 40%,#05040be6)}
+#start{background:#0a0716 url(v/cover.jpg) center/cover}
+#start::before{content:"";position:absolute;inset:0;background:linear-gradient(#0a071600 30%,#0a0716f0 85%)}
+#start>*,#end>*{position:relative}
+#start img{width:110px;height:110px;filter:drop-shadow(0 10px 24px #000c);margin-bottom:6px}
+#start h1{font:400 64px/.9 'Bebas Neue';text-align:center;letter-spacing:1px}
+#start h1 span{display:block;background:linear-gradient(#fff6d6,#f2d38a 45%,#c9962f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{border:0;border-radius:99px;padding:15px 30px;font:400 26px/1 'Bebas Neue';letter-spacing:1.5px;color:#2a1450;background:linear-gradient(180deg,#f6dc9c,#e7bf6b 60%,#c9962f);box-shadow:0 10px 30px #e7bf6b44;cursor:pointer}
+.btn.ghost{background:#ffffff14;color:#fff;box-shadow:inset 0 0 0 1.5px #ffffff40}
+.hint{font:800 13px/1 'Barlow Condensed';letter-spacing:2.5px;color:#ffffffb0;text-transform:uppercase}
+#end{display:none;justify-content:center;padding:0;background:#05040bcc;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#end.on{display:flex}
+#end h2{font:400 54px/.9 'Bebas Neue';text-align:center}
+#load{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;border:3px solid #ffffff30;border-top-color:#e7bf6b;z-index:3;opacity:0;transition:opacity .2s;animation:sp 0.8s linear infinite}
+#load.on{opacity:1}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style></head>
+<body><div id="app"><div id="stage">
+  <video id="va" playsinline muted preload="auto" disablepictureinpicture></video>
+  <video id="vb" playsinline muted preload="auto" disablepictureinpicture></video>
+  <div id="load"></div>
+  <div id="bars"></div>
+  <div id="top"><span class="sp"></span><span id="pz">Paused</span></div>
+  <div id="foot">Wrapped 2026 · Littledown</div>
+  <div id="tapL"></div><div id="tapR"></div>
+  <div id="start"><img src="crest.png" alt=""><h1>Griffin FC<span>Wrapped 2026</span></h1><button class="btn" id="go">Tap to kick off</button><div class="hint">Tap to go on · hold to pause</div></div>
+  <div id="end"><h2>That's full time</h2><button class="btn" id="again">Watch again</button><button class="btn ghost" id="share">Send to the group</button></div>
+</div></div>
+<script>
+const N=14,ids=Array.from({length:N},(_,i)=>'s'+String(i+1).padStart(2,'0'));
+const V=[document.getElementById('va'),document.getElementById('vb')];let cur=0,slot=0,started=false,held=false,ended=false;
+const bars=document.getElementById('bars');ids.forEach(()=>{const i=document.createElement('i');i.appendChild(document.createElement('b'));bars.appendChild(i)});
+const fills=[...bars.querySelectorAll('b')];
+function src(k){return 'v/'+ids[k]+'.mp4'}
+function prep(v,k){if(k>=N)return;if(v.dataset.k==k)return;v.dataset.k=k;v.poster='v/'+ids[k]+'.jpg';v.src=src(k);v.load()}
+function show(k){cur=k;ended=false;document.getElementById('end').classList.remove('on');
+  const v=V[slot],o=V[1-slot];if(v.dataset.k!=k)prep(v,k);
+  v.currentTime=0;const p=v.play();if(p&&p.catch)p.catch(()=>{});v.classList.add('on');o.classList.remove('on');o.pause();
+  fills.forEach((f,i)=>f.style.transform=`scaleX(${i<k?1:0})`);
+  prep(o,k+1)}
+function go(d){const k=cur+d;if(k<0){V[slot].currentTime=0;V[slot].play();return}
+  if(k>=N){finish();return}
+  slot=(V[1-slot].dataset.k==k)?1-slot:slot;show(k)}
+function finish(){ended=true;fills.forEach(f=>f.style.transform='scaleX(1)');document.getElementById('end').classList.add('on')}
+V.forEach(v=>{v.addEventListener('ended',()=>{if(v===V[slot]&&!held)go(1)});
+  v.addEventListener('waiting',()=>{if(v===V[slot])document.getElementById('load').classList.add('on')});
+  v.addEventListener('playing',()=>{if(v===V[slot])document.getElementById('load').classList.remove('on')})});
+(function tick(){const v=V[slot];if(started&&!ended&&v.duration)fills[cur].style.transform=`scaleX(${Math.min(1,v.currentTime/v.duration)})`;requestAnimationFrame(tick)})();
+// controls: tap left = back, tap right = next, hold = pause, swipe up/left = next, swipe down/right = back
+let t0=0,x0=0,y0=0,hT=0,moved=false;
+const st=document.getElementById('stage');
+st.addEventListener('pointerdown',e=>{if(!started||ended||e.target.closest('button'))return;t0=performance.now();x0=e.clientX;y0=e.clientY;moved=false;
+  hT=setTimeout(()=>{held=true;V[slot].pause();document.getElementById('pz').classList.add('on')},220)});
+st.addEventListener('pointermove',e=>{if(t0&&Math.hypot(e.clientX-x0,e.clientY-y0)>14)moved=true});
+st.addEventListener('pointerup',e=>{if(!t0)return;clearTimeout(hT);const dx=e.clientX-x0,dy=e.clientY-y0;t0=0;
+  if(held){held=false;document.getElementById('pz').classList.remove('on');V[slot].play();return}
+  if(moved&&Math.max(Math.abs(dx),Math.abs(dy))>40){if(Math.abs(dy)>Math.abs(dx))go(dy<0?1:-1);else go(dx<0?1:-1);return}
+  const r=st.getBoundingClientRect();go(e.clientX-r.left<r.width/3?-1:1)});
+st.addEventListener('pointercancel',()=>{clearTimeout(hT);t0=0;if(held){held=false;V[slot].play()}});
+document.addEventListener('keydown',e=>{if(!started)return;if(e.key==='ArrowRight'||e.key===' ')go(1);if(e.key==='ArrowLeft')go(-1)});
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)V[slot].pause();else if(started&&!ended&&!held)V[slot].play()});
+prep(V[0],0);
+document.getElementById('go').addEventListener('click',()=>{started=true;document.getElementById('start').style.display='none';
+  show(0)});
+document.getElementById('again').addEventListener('click',()=>{slot=0;show(0)});
+document.getElementById('share').addEventListener('click',async()=>{const url=location.href.split('?')[0];
+  if(navigator.share){try{await navigator.share({title:'Griffin FC · Wrapped 2026',url})}catch(e){}}
+  else{window.open('https://wa.me/?text='+encodeURIComponent('Griffin FC · Wrapped 2026 '+url),'_blank')}});
+</script>
+</body></html>
