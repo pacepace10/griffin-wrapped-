@@ -63,7 +63,7 @@ main{position:relative;z-index:2}
 .rmark text{font:400 12px Anton,sans-serif;fill:#fff;letter-spacing:1px}
 .rmark.hit rect{fill:var(--gold)}.rmark.hit text{fill:#1a1208}
 #jball{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;z-index:1;pointer-events:none}
-#jball img{position:absolute;left:-14px;top:-14px;width:62px;height:62px;display:block}
+#jball img{position:absolute;left:-14px;top:-14px;width:62px;height:62px;max-width:none;max-height:none;display:block}
 #jball svg{filter:drop-shadow(0 6px 6px #0008)}
 #jball svg{width:100%;height:100%;display:block}
 #jtrail{position:absolute;inset:0;pointer-events:none}
@@ -2606,7 +2606,8 @@ function buildRoute(){const W=document.documentElement.clientWidth;routeW=W;rw.s
 // the only per-frame scroll work: ball position (binary search in a precomputed table), month stops, trail, clock, tally.
 // Reads only scrollY/innerHeight, writes only what changed.
 function placeBall(){if(!samples.length)return;const sy=scrollY,vh=innerHeight,target=sy+vh*.62;let lo=0,hi=samples.length-1;while(lo<hi){const m=(lo+hi)>>1;if(samples[m][2]<target)lo=m+1;else hi=m}
-  const s=samples[lo],tf=`translate(${s[1].toFixed(1)}px,${s[2].toFixed(1)}px) rotate(${(s[0]*1.6).toFixed(0)}deg)`;if(tf!==lastBall){lastBall=tf;ball.style.transform=tf}
+  const s=samples[lo],r=lo?samples[lo-1]:s,f=s===r||s[2]===r[2]?1:Math.max(0,Math.min(1,(target-r[2])/(s[2]-r[2]))),
+    bx=r[1]+(s[1]-r[1])*f,by=r[2]+(s[2]-r[2])*f,ba=(r[0]+(s[0]-r[0])*f)*1.6,tf=`translate(${bx.toFixed(1)}px,${by.toFixed(1)}px) rotate(${ba.toFixed(1)}deg)`;if(tf!==lastBall){lastBall=tf;ball.style.transform=tf}
   if(!marks)marks=$$('.rmark').map(m=>[m,+m.dataset.y,false,+m.dataset.i]);let hit=0;
   for(const m of marks){const h=m[1]<target;if(h!==m[2]){m[2]=h;m[0].classList.toggle('hit',h)}if(h)hit=Math.max(hit,m[3])}
   if(hit!==lastHit){lastHit=hit;segs.forEach((g,k)=>{const o=k<hit?0:g[2];if(g[1].__o!==o){g[1].__o=o;g[0].style.strokeDashoffset=o;g[1].style.strokeDashoffset=o}})}
