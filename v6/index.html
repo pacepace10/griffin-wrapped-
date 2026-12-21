@@ -58,7 +58,7 @@ body{position:fixed;inset:0;overflow:hidden;touch-action:none;overscroll-behavio
   <div id="start"><img src="crest.png" alt=""><h1>Griffin FC<span>Wrapped 2026</span></h1><button class="btn" id="go">Tap to kick off</button><div class="hint">Sound on · tap to go on · hold to pause</div></div>
   <div id="end"><h2>That's full time</h2><button class="btn" id="again">Watch again</button><button class="btn ghost" id="share">Send to the group</button></div>
 </div></div>
-<script src="sfx.js"></script>
+<script src="sfx.js?2"></script>
 <script>
 const ids=['s01','s02','s03','s04','s05','s06','s07','s08','s09','s10','s11','xmas','var','s12','baby','pm','apps','poty','boot','s14'],N=ids.length;
 const V=[document.getElementById('va'),document.getElementById('vb')];let cur=0,slot=0,started=false,held=false,ended=false;let shownAt=0,lastT=-1,lastMove=0,tries=0;
@@ -112,7 +112,7 @@ function audioOn(){try{if(!AC){const C=window.AudioContext||window.webkitAudioCo
     const comp=AC.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;comp.connect(AC.destination);MG=AC.createGain();MG.gain.value=muted?0:.85;MG.connect(comp);KIT=SFX.make(AC,MG);
     try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}}
   const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0);if(AC.state!=='running')AC.resume()}catch(e){dbg('audio '+e)}}
-function newBus(){if(!AC)return;const now=AC.currentTime;if(BUS){const o=BUS;o.gain.setValueAtTime(o.gain.value,now);o.gain.linearRampToValueAtTime(0,now+.15);setTimeout(()=>{try{o.disconnect()}catch(e){}},400)}
+function newBus(){if(!AC)return;const now=AC.currentTime;if(BUS){const o=BUS;o.gain.setValueAtTime(o.gain.value,now);o.gain.linearRampToValueAtTime(0,now+.45);setTimeout(()=>{try{o.disconnect()}catch(e){}},700)}
   BUS=AC.createGain();BUS.gain.value=1;BUS.connect(MG)}
 function sfxTick(v){if(!AC||!KIT)return;const want=(!muted&&!held&&!document.hidden&&started&&!ended)?.85:0;
   if(Math.abs(MG.gain.value-want)>.01){MG.gain.cancelScheduledValues(AC.currentTime);MG.gain.setTargetAtTime(want,AC.currentTime,.03)}

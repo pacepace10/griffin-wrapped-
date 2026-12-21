@@ -1,6 +1,8 @@
-// Griffin Wrapped sound effects: every sound is synthesised here with Web Audio (no recorded or downloaded audio).
+// Griffin Wrapped sound effects: every sound is synthesised here with Web Audio (no recorded audio).
+// The crowd is pre-made by crowd.py: hundreds of synthesised voices, claps, a drum and a horn, saved as crowd-*.mp3.
 // SFX.make(ctx, out) returns the sound kit; CUES lists [time in seconds, sound, ...args] for each story.
 (function(G){
+const CROWD={};['goal','win','groan','bed','chant'].forEach(k=>{CROWD[k]=fetch('crowd-'+k+'.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)});
 function make(ctx,out){
   const sr=ctx.sampleRate,nb=ctx.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);
   let seed=12345;const R=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
@@ -78,35 +80,57 @@ function make(ctx,out){
   S.staticn=(t,b,dur=.4,v=.08)=>noise(t,dur,filt('highpass',1200,.7,env(t,.01,v,.1,b,dur)));
   S.steps=(t,b,n=8,step=.18,v=.35)=>{for(let i=0;i<n;i++){const s=t+i*step;noise(s,.05,filt('lowpass',500,.8,env(s,.002,v*(.7+R()*.3),.06,b)))}};
   S.slowmo=(t,b,v=.3)=>{const o=osc('sine',420,t,.8,env(t,.02,v,.7,b));o.frequency.exponentialRampToValueAtTime(70,t+.7);S.whoosh(t,b,.6,v*.7,3000,300)};
+
+  // crowd clips; the plain synth versions above stay as a fallback until they have loaded
+  const BUF={},syn={cheer:S.cheer,roar:S.roar,groan:S.groan};
+  if(ctx.decodeAudioData)Object.entries(CROWD).forEach(([k,pr])=>pr.then(a=>a&&ctx.decodeAudioData(a.slice(0),d=>{BUF[k]=d},()=>{})));
+  S.crowd=(t,b,name,v=1,dur,rate=1,fin=.01)=>{const d=BUF[name];if(!d)return false;const s=ctx.createBufferSource();s.buffer=d;s.playbackRate.value=rate;const len=Math.min(dur||99,d.duration/rate),g=ctx.createGain();
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+fin);g.gain.setValueAtTime(v,t+Math.max(fin,len-Math.min(.7,len*.4)));g.gain.linearRampToValueAtTime(0,t+len);s.connect(g);g.connect(b);s.start(t);s.stop(t+len+.05);return true};
+  S.cheer=(t,b,dur=2.6,v=.5)=>S.crowd(t,b,'goal',v*1.3,dur,.94+R()*.12)||syn.cheer(t,b,dur,v);
+  S.roar=(t,b,dur=4,v=.65)=>S.crowd(t,b,'win',v*1.3,dur)||syn.roar(t,b,dur,v);
+  S.groan=(t,b,v=.35)=>S.crowd(t,b,'groan',v*1.6)||syn.groan(t,b,v);
+  // entrances: each story brings things on screen with its own sound
+  S.chalk=(t,b,v=.3)=>[0,.09,.2,.27,.4].forEach((o,i)=>{const d=.06+R()*.07,f=filt('bandpass',2600+R()*1800,3,env(t+o,.012,v*(.6+R()*.4),.04,b,d));noise(t+o,d+.08,f);if(!i)S.tick(t+o,b,2100,.08)});
+  S.led=(t,b,v=.07,f=330)=>[1,1.5,2].forEach((m,i)=>osc('square',f*m,t+i*.055,.09,filt('lowpass',2600,.7,env(t+i*.055,.002,v,.05,b,.03))));
+  S.seat=(t,b,v=.5)=>{noise(t,.04,filt('bandpass',700,2.5,env(t,.001,v,.05,b)));osc('triangle',240,t,.09,env(t,.001,v*.5,.08,b));noise(t+.07,.03,filt('bandpass',1300,2,env(t+.07,.001,v*.4,.03,b)))};
+  S.ratchet=(t,b,dur=1,n=10,up=1,v=.25)=>{for(let i=0;i<n;i++){const f=up>0?700+i*90:1600-i*90;noise(t+i/n*dur,.02,filt('bandpass',f*1.6,3,env(t+i/n*dur,.001,v,.025,b)));osc('triangle',f,t+i/n*dur,.05,env(t+i/n*dur,.001,v*.4,.04,b))}};
+  S.keepy=(t,b,v=.45)=>[0,.22,.38].forEach((o,i)=>S.kick(t+o,b,v*(1-i*.25)));
+  S.timp=(t,b,v=.6,f=82)=>{const o=osc('sine',f*1.15,t,1.2,env(t,.004,v,1.1,b));o.frequency.exponentialRampToValueAtTime(f,t+.08);osc('sine',f*1.5,t,.6,env(t,.004,v*.35,.5,b));noise(t,.05,filt('lowpass',900,.7,env(t,.001,v*.4,.05,b)))};
+  S.zip=(t,b,v=.22,dur=.35)=>{for(let x=0,i=0;x<dur;i++){noise(t+x,.008,filt('bandpass',1500+3500*x/dur,4,env(t+x,.001,v,.009,b)));x+=.017-.008*x/dur}};
+  S.cloth=(t,b,v=.35)=>{noise(t,.14,filt('lowpass',1100,.8,env(t,.02,v,.12,b)));noise(t+.13,.2,filt('bandpass',1700,.8,env(t+.13,.015,v*.6,.15,b)))};
+  S.pluck=(t,b,f=392,v=.16)=>{osc('triangle',f,t,.5,env(t,.003,v,.4,b));osc('sine',f*2,t,.25,env(t,.002,v*.4,.2,b))};
+  S.curtain=(t,b,v=.25)=>{for(let i=0;i<14;i++)osc('sine',2600+R()*2200,t+i*.055+R()*.02,.05,env(t+i*.055,.001,v*.22,.045,b));noise(t,.85,filt('lowpass',800,.7,env(t,.25,v,.5,b)))};
+  S.vhs=(t,b,v=.14)=>{noise(t,.12,filt('bandpass',2000,1,env(t,.002,v,.1,b)));const o=osc('sawtooth',90,t,.3,filt('lowpass',1500,.8,env(t,.01,v*.6,.1,b,.15)));o.frequency.linearRampToValueAtTime(420,t+.22)};
+  S.horn=(t,b,d=.35,v=.1)=>[440,554,659].forEach(f=>osc('sawtooth',f,t,d+.1,filt('lowpass',3000,.7,env(t,.012,v,.06,b,d))));
   return S}
 
-const AW=[[.05,'whoosh',.9,.35,200,1200],[.9,'down',.6,.3],[1.65,'thud',.5],[.95,'drumroll',3.1,.45],[2.7,'pop',.4],[2.9,'paper',.3,.25],[3.3,'whoosh',.6,.25,500,2000],
-  [4.1,'crash',.32],[4.1,'fanfare',.12],[4.12,'roar',3.6,.55],[4.2,'crackle',1.5,.25],[4.5,'cameras',2.6,9],[4.45,'chime',.18],[5.4,'pop',.25]];
+const AW=f=>[[.05,'curtain'],[.7,'pluck',f,.14],[1.65,'thud',.5],[.95,'drumroll',3.1,.45],[2.7,'pop',.4],[2.9,'paper',.3,.25],[3.3,'zip',.12,.4],
+  [4.1,'crash',.32],[4.1,'fanfare',.12],[4.12,'roar',3.6,.6],[4.2,'crackle',1.5,.2],[4.5,'cameras',2.6,9],[4.45,'chime',.18],[5.4,'pluck',f*2,.12]];
+const I4=[0,1,2,3];
 const CUES={
-  s01:[[.35,'clunk'],[.75,'clunk'],[1.15,'clunk'],[1.5,'clunk'],[1.3,'down',.75,.35],[2.05,'thud',1],[2.67,'thud',.55],[2.98,'thud',.3],[3.1,'riser',.4,.25],[3.5,'boom',.6],[3.5,'sparkle'],[3.55,'cheer',3,.35],[4.0,'whistle',.5,.28],[4.15,'whoosh',.5,.3]],
-  s02:[[.3,'whoosh',.4,.3],[.5,'count',1.6,44],[2.1,'pop',.35],[1.9,'whoosh',.4,.25],
-    ...[...'WWLWLWDDDLLWLWLLWWLLWLLWWWWLWWLLLLLLLLLWLDLW'].map((c,i)=>[2.5+i*.045,'blip',c==='W'?1046.5:c==='D'?784:523.3,.1]),[4.9,'whoosh',.4,.2]],
-  s03:[[.35,'whoosh',.4,.3],[.8,'whoosh',.5,.3],[1.15,'whoosh',.5,.3],[1.5,'whoosh',.5,.3],[1.0,'count',1.1,17,.08],[1.35,'count',1.1,4,.08],[1.7,'count',1.1,23,.08],[2.9,'whoosh',.4,.2]],
-  s04:[[.5,'whoosh',.4,.3],[.7,'whoosh',.7,.3,200,1500],[3.0,'whoosh',.4,.25],[3.4,'riser',1.1,.25],[4.5,'chime',.2],[4.5,'cheer',1.8,.3],[6.2,'whoosh',.4,.25],[6.6,'down',.4,.35],[6.93,'thud',.5],[7.25,'thud',.3],[7.45,'thud',.18],[6.9,'groan',.3]],
-  s05:[[.35,'whoosh',.4,.3],[.6,'whoosh',.5,.25,200,1200],
-    [1.4,'kick'],[1.82,'swish'],[1.85,'cheer',1.4,.35],[2.95,'kick'],[3.37,'swish'],[3.4,'cheer',1.4,.4],[4.5,'thud',.7],[4.92,'swish'],[4.55,'roar',3,.5],[6.3,'chime',.2]],
-  s06:[[.1,'whoosh',.8,.3,200,1500],[.9,'whoosh',.5,.3],[2.2,'count',1.4,32],[3.6,'sparkle'],[4.4,'pop'],[5.6,'pop'],[6.8,'pop'],[6.85,'chime',.15]],
-  s07:[[.3,'whoosh',.4,.3],[1.0,'beep',880,.1],[2.4,'steps',9,.18,.3],[4.0,'thud',.4],[4.25,'slowmo'],[5.6,'kick',.7],[5.66,'whoosh',.7,.35,1500,400],[6.9,'groan',.4],[7.5,'blip',660],[8.55,'stamp'],[8.7,'trombone']],
-  s08:[[.35,'whoosh',.4,.3],...[0,1,2,3].map(i=>[.8+i*.55,'whoosh',.45,.3]),...[0,1,2,3].map(i=>[1.2+i*.55,'pop',.35]),...[0,1,2,3].map(i=>[1.22+i*.55,'blip',[523.3,659.3,784,1046.5][i],.16]),
-    [3.6,'fanfare',.11],[3.65,'cheer',2.6,.4],[4.3,'sparkle']],
-  s09:[[.35,'whoosh',.4,.3],[.6,'whoosh',.5,.25],[1.3,'flip'],[1.4,'groan',.35],[2.8,'flip'],[2.9,'cheer',1.6,.45],[3.1,'flip'],[3.2,'groan',.3],[4.5,'flip'],[4.6,'cheer',1.4,.5],[5.0,'flip'],[5.1,'cheer',1.6,.55],
-    [6.1,'flip'],[6.15,'roar',2.9,.7],[6.2,'firework',.5],[6.5,'cameras',2.3,10],[6.3,'crackle',2.2,.2]],
-  s10:[[.35,'whoosh',.4,.3],[.9,'down',.9,.3],[1.8,'thud',.6],[2.2,'riser',.8,.15],[3.0,'pop',.3],[3.0,'sparkle'],[3.7,'whoosh',1.2,.2,800,5000],[4.2,'whoosh',.4,.2],[4.9,'pop',.2]],
-  s11:[[.2,'thunder',.35,2],[1.0,'thunder',.7,3],[3.4,'thunder',.6,2.6],...[0,1,2,3,4,5].map(i=>[.8+i*.32+.25,'thud',.55]),[3.0,'groan',.25],
-    [5.2,'riser',.4,.3],[5.6,'boom',.5],[5.6,'sparkle'],[5.8,'pop',.4],[5.85,'cheer',2.2,.4],[8.0,'success']],
-  xmas:[[0,'bells',9,.05],[.35,'whoosh',.4,.3],...[0,1,2].map(i=>[.95+i*.15,'thud',.45]),...[0,1,2].flatMap(i=>{const t=1.4+i*.75;return [[t-.25,'rustle',.25],[t,'pop',.4],[t+.05,'chime',.15,[1568,2093]],[t+.1,'cheer',1.2,.3]]}),
-    [3.9,'chime',.2],[4.0,'cheer',2,.35],[5.3,'stamp',.7]],
-  var:[[.6,'staticn',.3,.06],[.6,'beep',1200,.08],[.9,'whoosh',.9,.15,600,2400],[1.5,'beep',1000],[2.0,'beep',1000],[2.5,'beep',1000],[3.15,'chime',.18,[784,1046.5]],[3.2,'whoosh',.45,.3],
-    [5.0,'buzzer'],[5.0,'staticn',.4,.08],[5.4,'stamp'],[5.5,'groan',.25],[7.6,'pop',.2]],
-  s12:[[.4,'whoosh',.5,.3],[.7,'riser',.7,.2],[1.1,'whoosh',.35,.3],[1.2,'whoosh',.35,.3],[1.45,'power'],[1.45,'roar',3,.5],[2.6,'whoosh',.6,.3],[4.4,'pop',.25]],
-  baby:[[.3,'whoosh',.6,.15,2000,6000],[.5,'musicbox',.1],[1.1,'whoosh',.8,.2,300,1500],[1.6,'sparkle',.12],[1.6,'chime',.14],[2.9,'stamp',.6],[3.8,'whoosh',.4,.15],[5.6,'whoosh',.6,.12,2000,6000],[5.7,'sparkle',.08]],
-  pm:AW,apps:AW,poty:AW,boot:AW,
-  s14:[[.2,'ftw'],[.4,'whoosh',.6,.3],[1.2,'whoosh',.5,.25],...[0,1,2,3].map(i=>[1.6+i*.25,'tick',1000+i*150,.12]),[2.4,'claps',3.5,.3],[3.4,'chime',.18],[3.4,'cheer',3,.3],[4.4,'sparkle',.1]]
+  s01:[[0,'crowd','bed',.35,8,1,.8],[.35,'clunk'],[.75,'clunk'],[1.15,'clunk'],[1.5,'clunk'],[2.05,'thud',1],[2.67,'thud',.55],[2.98,'thud',.3],[3.1,'riser',.4,.2],[3.5,'boom',.6],[3.5,'sparkle'],[3.55,'cheer',2.6,.45],[4.0,'whistle',.5,.28],[4.35,'timp',.5]],
+  s02:[[.3,'chalk'],[.5,'count',1.6,44],[2.1,'pop',.35],[1.9,'chalk',.2],
+    ...[...'WWLWLWDDDLLWLWLLWWLLWLLWWWWLWWLLLLLLLLLWLDLW'].map((c,i)=>[2.5+i*.045,'blip',c==='W'?1046.5:c==='D'?784:523.3,.1]),[4.9,'chalk',.25]],
+  s03:[[.35,'led',.06],[.8,'led',.06,392],[1.15,'led',.06,330],[1.5,'led',.06,262],[1.0,'count',1.1,17,.08],[1.35,'count',1.1,4,.08],[1.7,'count',1.1,23,.08],[2.9,'led',.045,523]],
+  s04:[[.5,'seat'],[.7,'ratchet',.7,8],[3.0,'seat',.4],[3.4,'ratchet',1.1,14],[4.5,'chime',.2],[4.5,'cheer',1.7,.35],[6.2,'seat',.4],[6.6,'ratchet',.35,8,-1],[6.93,'thud',.5],[7.25,'thud',.3],[7.45,'thud',.18],[6.9,'groan',.35]],
+  s05:[[.35,'keepy'],[1.4,'kick'],[1.82,'swish'],[1.85,'cheer',1.4,.4],[2.95,'kick'],[3.37,'swish'],[3.4,'cheer',1.4,.45],[4.5,'thud',.7],[4.92,'swish'],[4.95,'roar',3.6,.6],[6.3,'chime',.2]],
+  s06:[[.1,'cameras',1.8,12],[.9,'timp',.4,98],[2.2,'count',1.4,32],[3.6,'sparkle'],[4.4,'camera'],[4.42,'pluck',523.3],[5.6,'camera'],[5.62,'pluck',659.3],[6.8,'camera'],[6.85,'chime',.15]],
+  s07:[[.3,'vhs'],[1.0,'beep',880,.1],[2.4,'steps',9,.18,.3],[4.0,'thud',.4],[4.25,'slowmo'],[5.6,'kick',.8],[6.9,'groan',.45],[7.5,'blip',660],[8.55,'stamp'],[8.7,'trombone']],
+  s08:[[.35,'whoosh',.4,.25],...I4.map(i=>[.95+i*.55,'horn',.07,.05]),...I4.map(i=>[1.2+i*.55,'pop',.35]),...I4.map(i=>[1.22+i*.55,'pluck',[523.3,659.3,784,1046.5][i],.18]),
+    [3.6,'fanfare',.11],[3.65,'cheer',2.6,.5],[4.3,'sparkle']],
+  s09:[[0,'crowd','bed',.6,9,1,.3],[.2,'crowd','chant',.45,2.4],[1.3,'flip'],[1.4,'groan',.5],[2.8,'flip'],[2.88,'cheer',1.1,.6],[3.1,'flip'],[3.25,'groan',.5],[4.5,'flip'],[4.58,'cheer',1.6,.7],[5.0,'flip'],[5.08,'cheer',2,.85],[5.1,'thud',.5],
+    [6.1,'flip'],[6.15,'boom',.3],[6.15,'crowd','win',.8,2.95],[6.2,'crowd','goal',.4,2.6,.9],[6.5,'cameras',2.3,8]],
+  s10:[[.35,'cloth'],[1.8,'cloth',.5],[1.82,'thud',.6],[2.2,'riser',.8,.12],[3.0,'stamp',.5],[3.0,'sparkle'],[3.7,'zip',.12,1],[4.2,'cloth',.25],[4.9,'pluck',587.3]],
+  s11:[[.2,'thunder',.35,2],[1.0,'thunder',.7,3],[3.4,'thunder',.6,2.6],...[0,1,2,3,4,5].map(i=>[.8+i*.32+.25,'thud',.55]),[3.0,'groan',.35],
+    [5.2,'riser',.4,.3],[5.6,'boom',.5],[5.6,'sparkle'],[5.8,'pop',.4],[5.85,'cheer',2.2,.5],[8.0,'success']],
+  xmas:[[0,'bells',9,.05],...[0,1,2].map(i=>[.95+i*.15,'thud',.45]),...[0,1,2].flatMap(i=>{const t=1.4+i*.75;return [[t-.25,'rustle',.25],[t,'pop',.4],[t+.05,'chime',.15,[1568,2093]],[t+.1,'cheer',1.2,.3+i*.08]]}),
+    [3.9,'chime',.2],[4.0,'cheer',2.2,.5],[5.3,'stamp',.7],[6.8,'chime',.1,[2093,1568]]],
+  var:[[.6,'staticn',.3,.06],[.6,'beep',1200,.08],[.9,'ratchet',.9,12,1,.1],[1.5,'beep',1000],[2.0,'beep',1000],[2.5,'beep',1000],[3.15,'chime',.18,[784,1046.5]],[3.2,'paper',.3],
+    [5.0,'buzzer',.12],[5.0,'staticn',.4,.08],[5.4,'stamp'],[5.5,'groan',.35],[7.6,'beep',1400,.08]],
+  s12:[[.4,'timp',.5,73],[.7,'timp',.55,82],[1.0,'timp',.6,98],[1.45,'power'],[1.45,'roar',3.6,.65],[2.6,'timp',.4,73],[4.4,'pluck',293.7]],
+  baby:[[.5,'musicbox',.1],[1.6,'sparkle',.12],[1.6,'chime',.14],[2.9,'stamp',.6],[3.8,'chime',.09,[1046.5,1318.5]],[5.7,'sparkle',.08]],
+  pm:AW(293.7),apps:AW(349.2),poty:AW(392),boot:AW(440),
+  s14:[[.2,'ftw'],[.45,'camera',.3],...I4.map(i=>[1.6+i*.25,'seat',.3]),[2.4,'claps',3.5,.25],[3.4,'chime',.18],[3.4,'cheer',2.6,.4],[4.4,'sparkle',.1],[5.6,'crowd','chant',.4,2.4]]
 };
 G.SFX={make,CUES};
 })(window);
