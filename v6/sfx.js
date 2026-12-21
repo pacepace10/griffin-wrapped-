@@ -1,9 +1,9 @@
-// Griffin Wrapped sound effects: every sound is synthesised here with Web Audio (no recorded audio).
-// The crowd is pre-made by crowd.py: hundreds of synthesised voices, claps, a drum and a horn, saved as crowd-*.mp3.
+// Griffin Wrapped sound effects: everything except the crowd and the s12 theme is synthesised here with Web Audio.
+// The crowd is real match recordings cut by cut.py; authors and licences are in credits.txt.
 // SFX.make(ctx, out) returns the sound kit; CUES lists [time in seconds, sound, ...args] for each story.
 (function(G){
 // theme-assemble.mp3 is an original piece written for the s12 story (theme.py).
-const CROWD={};['goal','win','groan','bed','chant','theme'].forEach(k=>{CROWD[k]=fetch(k==='theme'?'theme-assemble.mp3':'crowd-'+k+'.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)});
+const CROWD={};['goal','win','groan','bed','chant','theme'].forEach(k=>{CROWD[k]=fetch(k==='theme'?'theme-assemble.mp3':'crowd-'+k+'.mp3?2').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)});
 function make(ctx,out){
   const sr=ctx.sampleRate,nb=ctx.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);
   let seed=12345;const R=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
@@ -119,8 +119,8 @@ const CUES={
   s07:[[.3,'vhs'],[1.0,'beep',880,.1],[2.4,'steps',9,.18,.3],[4.0,'thud',.4],[4.25,'slowmo'],[5.6,'kick',.8],[6.9,'groan',.45],[7.5,'blip',660],[8.55,'stamp'],[8.7,'trombone']],
   s08:[[.35,'whoosh',.4,.25],...I4.map(i=>[.95+i*.55,'horn',.07,.05]),...I4.map(i=>[1.2+i*.55,'pop',.35]),...I4.map(i=>[1.22+i*.55,'pluck',[523.3,659.3,784,1046.5][i],.18]),
     [3.6,'fanfare',.11],[3.65,'cheer',2.6,.5],[4.3,'sparkle']],
-  s09:[[0,'crowd','bed',.6,9,1,.3],[.2,'crowd','chant',.45,2.4],[1.3,'flip'],[1.4,'groan',.5],[2.8,'flip'],[2.88,'cheer',1.1,.6],[3.1,'flip'],[3.25,'groan',.5],[4.5,'flip'],[4.58,'cheer',1.6,.7],[5.0,'flip'],[5.08,'cheer',2,.85],[5.1,'thud',.5],
-    [6.1,'flip'],[6.15,'boom',.3],[6.15,'crowd','win',.8,2.95],[6.2,'crowd','goal',.4,2.6,.9],[6.5,'cameras',2.3,8]],
+  s09:[[0,'crowd','bed',.8,9,1,.3],[.1,'crowd','chant',.6,2],[1.3,'flip'],[1.35,'groan',.5],[2.8,'flip'],[2.84,'cheer',1.3,.6],[3.1,'flip'],[3.25,'groan',.5],[4.5,'flip'],[4.53,'cheer',2,.65],[5.0,'flip'],[5.03,'cheer',2.4,.7],[5.1,'thud',.5],
+    [6.1,'flip'],[6.15,'boom',.3],[6.12,'crowd','win',1.05,2.95],[6.2,'crowd','goal',.35,2.7,.9],[6.5,'cameras',2.3,8]],
   s10:[[.35,'cloth'],[1.8,'cloth',.5],[1.82,'thud',.6],[2.2,'riser',.8,.12],[3.0,'stamp',.5],[3.0,'sparkle'],[3.7,'zip',.12,1],[4.2,'cloth',.25],[4.9,'pluck',587.3]],
   s11:[[.2,'thunder',.35,2],[1.0,'thunder',.7,3],[3.4,'thunder',.6,2.6],...[0,1,2,3,4,5].map(i=>[.8+i*.32+.25,'thud',.55]),[3.0,'groan',.35],
     [5.2,'riser',.4,.3],[5.6,'boom',.5],[5.6,'sparkle'],[5.8,'pop',.4],[5.85,'cheer',2.2,.5],[8.0,'success']],
