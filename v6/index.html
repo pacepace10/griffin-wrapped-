@@ -116,6 +116,7 @@ function audioOn(){try{if(!AC){const C=window.AudioContext||window.webkitAudioCo
   const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0);if(AC.state!=='running')AC.resume();loadS12Track().catch(()=>{})}catch(e){dbg('audio '+e)}}
 // The supplied MOV is used as an audio-only replacement on the 14th scene (s12, “Griffins, assemble”).
 // Decode it into the existing AudioContext so iOS can play it after the initial user tap.
+const S12_DURATION=9; // slide 14 is always limited to nine seconds of active playback
 let s12TrackBuffer=null,s12TrackLoading=null,s12TrackSource=null,s12TrackStartedAt=0,s12TrackOffset=0,s12TrackToken=0,s12VideoEnded=false;
 function loadS12Track(){
   if(!AC)return Promise.reject(new Error('AudioContext not ready'));
@@ -126,7 +127,7 @@ function loadS12Track(){
   return s12TrackLoading;
 }
 function stopS12Track(reset=false){
-  if(s12TrackSource){if(!reset&&AC&&s12TrackBuffer)s12TrackOffset=Math.min(s12TrackBuffer.duration,s12TrackOffset+Math.max(0,AC.currentTime-s12TrackStartedAt));
+  if(s12TrackSource){if(!reset&&AC&&s12TrackBuffer)s12TrackOffset=Math.min(S12_DURATION,s12TrackOffset+Math.max(0,AC.currentTime-s12TrackStartedAt));
     const old=s12TrackSource;s12TrackSource=null;old.onended=null;try{old.stop()}catch(e){}}
   if(reset)s12TrackOffset=0;
 }
@@ -135,10 +136,12 @@ function playS12Track(){
   const token=++s12TrackToken;
   loadS12Track().then(buffer=>{
     if(token!==s12TrackToken||!started||ended||held||document.hidden||ids[cur]!=='s12'||s12TrackSource)return;
-    if(s12TrackOffset>=buffer.duration-.04){s12TrackOffset=0;return;}
+    if(s12TrackOffset>=S12_DURATION-.04){s12TrackOffset=0;if(ids[cur]==='s12'&&!held&&!ended)go(1);return;}
+    const remaining=Math.min(S12_DURATION-s12TrackOffset,buffer.duration-s12TrackOffset);
+    if(remaining<=.01){s12TrackOffset=0;if(ids[cur]==='s12'&&!held&&!ended)go(1);return;}
     const src=AC.createBufferSource();src.buffer=buffer;src.connect(MG);s12TrackSource=src;s12TrackStartedAt=AC.currentTime;
-    src.onended=()=>{if(s12TrackSource===src){s12TrackSource=null;s12TrackOffset=0;if(s12VideoEnded&&ids[cur]==='s12'&&!held&&!ended){s12VideoEnded=false;go(1)}}};
-    src.start(0,s12TrackOffset);
+    src.onended=()=>{if(s12TrackSource===src){s12TrackSource=null;s12TrackOffset=0;if(ids[cur]==='s12'&&!held&&!ended){s12VideoEnded=false;go(1)}}};
+    src.start(0,s12TrackOffset,remaining);
   }).catch(()=>{});
 }
 function syncS12Track(){
