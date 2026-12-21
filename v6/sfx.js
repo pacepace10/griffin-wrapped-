@@ -3,8 +3,9 @@
 // SFX.make(ctx, out) returns the sound kit; CUES lists [time in seconds, sound, ...args] for each story.
 (function(G){
 // music-xmas.mp3 is Jingle Bells (1857, public domain), own arrangement (xmas.py).
+// music-four.mp3 is original (four.py).
 // theme-assemble.mp3 is an original piece written for the s12 story (theme.py).
-const CROWD={};['goal','win','groan','bed','chant','theme','xmas'].forEach(k=>{CROWD[k]=fetch(k==='theme'?'theme-assemble.mp3':k==='xmas'?'music-xmas.mp3':'crowd-'+k+'.mp3?2').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)});
+const CROWD={};['goal','win','groan','bed','chant','theme','xmas','four'].forEach(k=>{CROWD[k]=fetch(k==='theme'?'theme-assemble.mp3':k==='xmas'?'music-xmas.mp3':k==='four'?'music-four.mp3':'crowd-'+k+'.mp3?2').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)});
 function make(ctx,out){
   const sr=ctx.sampleRate,nb=ctx.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);
   let seed=12345;const R=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
@@ -118,8 +119,7 @@ const CUES={
   s05:[[.35,'keepy'],[1.4,'kick'],[1.82,'swish'],[2.95,'kick'],[3.37,'swish'],[4.5,'thud',.7],[4.92,'swish'],[4.95,'roar',3.6,.6],[6.3,'chime',.2]],
   s06:[[.1,'cameras',1.8,12],[.9,'timp',.4,98],[2.2,'count',1.4,32],[3.6,'sparkle'],[4.4,'camera'],[4.42,'pluck',523.3],[5.6,'camera'],[5.62,'pluck',659.3],[6.8,'camera'],[6.85,'chime',.15]],
   s07:[[.3,'vhs'],[1.0,'beep',880,.1],[2.4,'steps',9,.18,.3],[4.0,'thud',.4],[4.25,'slowmo'],[5.6,'kick',.8],[7.5,'blip',660],[8.55,'stamp'],[8.7,'trombone']],
-  s08:[[.35,'whoosh',.4,.25],...I4.map(i=>[.95+i*.55,'horn',.07,.05]),...I4.map(i=>[1.2+i*.55,'pop',.35]),...I4.map(i=>[1.22+i*.55,'pluck',[523.3,659.3,784,1046.5][i],.18]),
-    [3.6,'fanfare',.11],[4.3,'sparkle']],
+  s08:[[0,'crowd','four',.85,8.5]],
   s09:[[0,'crowd','bed',.8,9,1,.3],[.1,'crowd','chant',.6,2],[1.3,'flip'],[1.35,'groan',.5],[2.8,'flip'],[2.84,'cheer',1.3,.6],[3.1,'flip'],[3.25,'groan',.5],[4.5,'flip'],[4.53,'cheer',2,.65],[5.0,'flip'],[5.03,'cheer',2.4,.7],[5.1,'thud',.5],
     [6.1,'flip'],[6.15,'boom',.3],[6.12,'crowd','win',1.05,2.95],[6.2,'crowd','goal',.35,2.7,.9],[6.5,'cameras',2.3,8]],
   s10:[[.35,'cloth'],[1.8,'cloth',.5],[1.82,'thud',.6],[2.2,'riser',.8,.12],[3.0,'stamp',.5],[3.0,'sparkle'],[3.7,'zip',.12,1],[4.2,'cloth',.25],[4.9,'pluck',587.3]],
