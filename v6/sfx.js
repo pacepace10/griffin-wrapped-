@@ -5,7 +5,7 @@
 // music-xmas.mp3 is Jingle Bells (1857, public domain), own arrangement (xmas.py).
 // music-four.mp3 is original (four.py).
 // theme-assemble.mp3 is an original piece written for the s12 story (theme.py).
-const CROWD={};['goal','win','groan','bed','chant','theme','xmas','four'].forEach(k=>{CROWD[k]=fetch(k==='theme'?'theme-assemble.mp3':k==='xmas'?'music-xmas.mp3':k==='four'?'music-four.mp3':'crowd-'+k+'.mp3?2').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)});
+const CROWD={};['goal','win','groan','bed','chant','theme','xmas','four','drum'].forEach(k=>{CROWD[k]=fetch(k==='theme'?'theme-assemble.mp3':k==='drum'?'drumroll.mp3':k==='xmas'?'music-xmas.mp3':k==='four'?'music-four.mp3':'crowd-'+k+'.mp3?2').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)});
 function make(ctx,out){
   const sr=ctx.sampleRate,nb=ctx.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);
   let seed=12345;const R=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
@@ -107,8 +107,8 @@ function make(ctx,out){
   S.horn=(t,b,d=.35,v=.1)=>[440,554,659].forEach(f=>osc('sawtooth',f,t,d+.1,filt('lowpass',3000,.7,env(t,.012,v,.06,b,d))));
   return S}
 
-const AW=(f,big)=>[[.05,'curtain'],[.7,'pluck',f,.14],[1.65,'thud',.5],[.95,'drumroll',3.1,.45],[2.7,'pop',.4],[2.9,'paper',.3,.25],[3.3,'zip',.12,.4],
-  [4.1,'crash',.32],[4.1,'fanfare',.12],...(big?[[4.12,'roar',3.3,.45]]:[]),[4.2,'crackle',1.5,.2],[4.5,'cameras',2.6,9],[4.45,'chime',.18],[5.4,'pluck',f*2,.12]];
+const AW=(f,big)=>[[.05,'curtain'],[.7,'pluck',f,.14],[1.65,'thud',.5],[.9,'crowd','drum',1,5.5],[2.7,'pop',.4],[2.9,'paper',.3,.25],[3.3,'zip',.12,.4],
+  [4.1,'fanfare',.12],...(big?[[4.12,'roar',3.3,.45]]:[]),[4.2,'crackle',1.5,.2],[4.5,'cameras',2.6,9],[4.45,'chime',.18],[5.4,'pluck',f*2,.12]];
 const I4=[0,1,2,3];
 const CUES={
   s01:[[0,'crowd','bed',.2,8,1,.8],[.35,'clunk'],[.75,'clunk'],[1.15,'clunk'],[1.5,'clunk'],[2.05,'thud',1],[2.67,'thud',.55],[2.98,'thud',.3],[3.1,'riser',.4,.2],[3.5,'boom',.6],[3.5,'sparkle'],[4.0,'whistle',.5,.28],[4.35,'timp',.5]],
