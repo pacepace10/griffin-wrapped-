@@ -14,6 +14,7 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:#05040b;color:#fff;font-family:'Barlow Condensed',system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{position:fixed;inset:0;overflow:hidden;touch-action:none;overscroll-behavior:none}
+*{touch-action:none}button,a{touch-action:manipulation}
 #app{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 60% at 50% 0%,#1d0d3a,#05040b 70%)}
 #stage{position:relative;width:min(100vw,calc(100dvh * 9 / 16));aspect-ratio:9/16;max-height:100dvh;overflow:hidden;background:#0a0716}
 @media (min-aspect-ratio:9/16){#stage{border-radius:min(2.5vh,18px)}}
@@ -117,7 +118,10 @@ st.addEventListener('pointerup',e=>{if(!t0)return;clearTimeout(hT);const dx=e.cl
   const r=st.getBoundingClientRect();go(e.clientX-r.left<r.width/3?-1:1)});
 st.addEventListener('pointercancel',()=>{clearTimeout(hT);t0=0;if(held){held=false;V[slot].play()}});
 document.addEventListener('keydown',e=>{if(!started)return;if(e.key==='ArrowRight'||e.key===' ')go(1);if(e.key==='ArrowLeft')go(-1)});
-document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+['gesturestart','gesturechange','gestureend','dblclick'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+// iOS ignores user-scalable=no, so stop double-tap zoom here: taps are handled by the pointer events above, which fire before touchend
+document.addEventListener('touchend',e=>{if(!e.target.closest('button,a'))e.preventDefault()},{passive:false});
+let lastTE=0;document.addEventListener('touchend',e=>{const n=performance.now();if(n-lastTE<350)e.preventDefault();lastTE=n},{passive:false});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)V[slot].pause();else if(started&&!ended&&!held){lastMove=performance.now();V[slot].play()}});
 prep(V[0],0);pump();
 document.getElementById('go').addEventListener('click',()=>{started=true;document.getElementById('start').style.display='none';
