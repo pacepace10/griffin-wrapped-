@@ -2,7 +2,8 @@
 // The crowd is pre-made by crowd.py: hundreds of synthesised voices, claps, a drum and a horn, saved as crowd-*.mp3.
 // SFX.make(ctx, out) returns the sound kit; CUES lists [time in seconds, sound, ...args] for each story.
 (function(G){
-const CROWD={};['goal','win','groan','bed','chant'].forEach(k=>{CROWD[k]=fetch('crowd-'+k+'.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)});
+// theme-assemble.mp3 is an original piece written for the s12 story (theme.py).
+const CROWD={};['goal','win','groan','bed','chant','theme'].forEach(k=>{CROWD[k]=fetch(k==='theme'?'theme-assemble.mp3':'crowd-'+k+'.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)});
 function make(ctx,out){
   const sr=ctx.sampleRate,nb=ctx.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);
   let seed=12345;const R=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
@@ -127,7 +128,7 @@ const CUES={
     [3.9,'chime',.2],[4.0,'cheer',2.2,.5],[5.3,'stamp',.7],[6.8,'chime',.1,[2093,1568]]],
   var:[[.6,'staticn',.3,.06],[.6,'beep',1200,.08],[.9,'ratchet',.9,12,1,.1],[1.5,'beep',1000],[2.0,'beep',1000],[2.5,'beep',1000],[3.15,'chime',.18,[784,1046.5]],[3.2,'paper',.3],
     [5.0,'buzzer',.12],[5.0,'staticn',.4,.08],[5.4,'stamp'],[5.5,'groan',.35],[7.6,'beep',1400,.08]],
-  s12:[[.4,'timp',.5,73],[.7,'timp',.55,82],[1.0,'timp',.6,98],[1.45,'power'],[1.45,'roar',3.6,.65],[2.6,'timp',.4,73],[4.4,'pluck',293.7]],
+  s12:[[0,'crowd','theme',.85,9],[1.5,'roar',2.8,.25]],
   baby:[[.5,'musicbox',.1],[1.6,'sparkle',.12],[1.6,'chime',.14],[2.9,'stamp',.6],[3.8,'chime',.09,[1046.5,1318.5]],[5.7,'sparkle',.08]],
   pm:AW(293.7),apps:AW(349.2),poty:AW(392),boot:AW(440),
   s14:[[.2,'ftw'],[.45,'camera',.3],...I4.map(i=>[1.6+i*.25,'seat',.3]),[2.4,'claps',3.5,.25],[3.4,'chime',.18],[3.4,'cheer',2.6,.4],[4.4,'sparkle',.1],[5.6,'crowd','chant',.4,2.4]]
