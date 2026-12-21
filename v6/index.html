@@ -5,9 +5,8 @@
 <meta name="theme-color" content="#0a0716">
 <meta property="og:title" content="Griffin FC · Wrapped 2026">
 <meta property="og:description" content="Our 2026 at Littledown. Tap through the year.">
-<meta property="og:image" content="https://pacepace10.github.io/griffin-wrapped-/cover.jpg">
+<meta property="og:image" content="https://pacepace10.github.io/griffin-wrapped-/v6/v/cover.jpg">
 <meta property="og:type" content="website">
-<link rel="preload" href="v/s01.mp4?7" as="video" type="video/mp4">
 <style>
 @font-face{font-family:'Bebas Neue';src:url(BebasNeue-400.woff2) format('woff2');font-display:swap}
 @font-face{font-family:'Barlow Condensed';font-weight:800;src:url(BarlowCondensed-800.woff2) format('woff2');font-display:swap}
@@ -59,7 +58,7 @@ body{position:fixed;inset:0;overflow:hidden;touch-action:none;overscroll-behavio
   <div id="start"><img src="crest.png" alt=""><h1>Griffin FC<span>Wrapped 2026</span></h1><button class="btn" id="go">Tap to kick off</button><div class="hint">Sound on · tap to go on · hold to pause</div></div>
   <div id="end"><h2>That's full time</h2><button class="btn" id="again">Watch again</button><button class="btn ghost" id="share">Send to the group</button><p class="cr">Crowd recordings: <a href="credits.txt" target="_blank" rel="noopener">paulw2k, Quistard and FoolBoyMedia</a> on Freesound</p></div>
 </div></div>
-<script src="sfx.js?6"></script>
+<script src="sfx.js"></script>
 <script>
 const ids=['s01','s02','s03','s04','s05','s06','s07','s08','s09','s10','s11','xmas','var','s12','baby','pm','apps','poty','boot','s14'],N=ids.length;
 const V=[document.getElementById('va'),document.getElementById('vb')];let cur=0,slot=0,started=false,held=false,ended=false;let shownAt=0,lastT=-1,lastMove=0,tries=0;
@@ -69,26 +68,26 @@ const bars=document.getElementById('bars');ids.forEach(()=>{const i=document.cre
 const fills=[...bars.querySelectorAll('b')];
 // every clip is downloaded ahead (next ones first) and played from memory, so moving on never waits for the network
 const blobs={},busy={};
-function src(k){return blobs[k]||'v/'+ids[k]+'.mp4?7'}
-function pump(){let k=-1;for(let i=cur;i<N;i++)if(!blobs[i]&&!busy[i]){k=i;break}
+function src(k){return blobs[k]||'v/'+ids[k]+'.mp4'}
+function pump(){return; let k=-1;for(let i=cur;i<N;i++)if(!blobs[i]&&!busy[i]){k=i;break}
   if(k<0)for(let i=0;i<cur;i++)if(!blobs[i]&&!busy[i]){k=i;break}
   if(k<0||Object.keys(busy).length>=2)return;busy[k]=1;
-  fetch('v/'+ids[k]+'.mp4?7').then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{blobs[k]=URL.createObjectURL(b);
+  fetch('v/'+ids[k]+'.mp4').then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{blobs[k]=URL.createObjectURL(b);
     // the waiting slot switches to the in-memory copy if it isn't playing yet
     V.forEach(v=>{if(v.dataset.k==k&&v!==V[slot]){v.src=blobs[k];v.load()}})}).catch(()=>{}).finally(()=>{delete busy[k];pump()});pump()}
-function prep(v,k){if(k>=N)return;if(v.dataset.k==k&&v.getAttribute('src')===src(k))return;v.dataset.k=k;v.poster='v/'+ids[k]+'.jpg?7';v.src=src(k);v.load()}
-function show(k){V.forEach(x=>x.__e=0);cur=k;ended=false;shownAt=performance.now();lastT=-1;lastMove=shownAt;tries=0;dbg('show '+k+' slot '+slot+(blobs[k]?' blob':' net'));document.getElementById('load').classList.remove('on');document.getElementById('end').classList.remove('on');
+function prep(v,k){if(k>=N)return;if(v.dataset.k==k&&v.getAttribute('src')===src(k))return;v.dataset.k=k;v.poster='v/'+ids[k]+'.jpg';v.src=src(k);v.load()}
+function show(k){V.forEach(x=>x.__e=0);cur=k;if(ids[k]==='s12')s12VideoEnded=false;ended=false;shownAt=performance.now();lastT=-1;lastMove=shownAt;tries=0;dbg('show '+k+' slot '+slot+(blobs[k]?' blob':' net'));document.getElementById('load').classList.remove('on');document.getElementById('end').classList.remove('on');
   const v=V[slot],o=V[1-slot];if(v.dataset.k!=k)prep(v,k);else if(v.error)fromNet(v,k);
   v.currentTime=0;const p=v.play();if(p&&p.catch)p.catch(()=>{});v.classList.add('on');o.classList.remove('on');o.pause();
   fills.forEach((f,i)=>f.style.transform=`scaleX(${i<k?1:0})`);
-  prep(o,k+1);pump()}
+  prep(o,k+1);pump();syncS12Track()}
 function go(d){const k=cur+d;if(k<0){V[slot].currentTime=0;V[slot].play();return}
   if(k>=N){finish();return}
   slot=(V[1-slot].dataset.k==k)?1-slot:slot;show(k)}
-function finish(){ended=true;fills.forEach(f=>f.style.transform='scaleX(1)');document.getElementById('end').classList.add('on')}
+function finish(){ended=true;fills.forEach(f=>f.style.transform='scaleX(1)');document.getElementById('end').classList.add('on');syncS12Track()}
 // a clip only moves the story on when it has really reached its end; anything else (a bad 'ended', a stall, a decode error) is retried
 function atEnd(v){return isFinite(v.duration)&&v.duration>0&&v.currentTime>=v.duration-0.35}
-function fromNet(v,k){if(blobs[k]){try{URL.revokeObjectURL(blobs[k])}catch(e){}delete blobs[k]}v.removeAttribute('src');v.load();v.dataset.k=k;v.src='v/'+ids[k]+'.mp4?r='+Date.now();v.load()}
+function fromNet(v,k){if(blobs[k]){try{URL.revokeObjectURL(blobs[k])}catch(e){}delete blobs[k]}v.removeAttribute('src');v.load();v.dataset.k=k;v.src='v/'+ids[k]+'.mp4';v.load()}
 function recover(why){const v=V[slot];tries++;dbg('recover '+cur+' '+why+' try '+tries);
   if(tries>3){go(1);return}
   const t=(isFinite(v.currentTime)&&!v.error)?v.currentTime:0;
@@ -97,6 +96,7 @@ function recover(why){const v=V[slot];tries++;dbg('recover '+cur+' '+why+' try '
 V.forEach(v=>{v.addEventListener('ended',()=>{dbg('ended k'+v.dataset.k+' t'+v.currentTime.toFixed(2)+'/'+v.duration);
     if(v!==V[slot]||held||ended||v.dataset.k!=cur)return;
     if(performance.now()-shownAt<800||!atEnd(v)){recover('early end');return}
+    if(ids[cur]==='s12'&&(s12TrackSource||s12TrackLoading)){s12VideoEnded=true;dbg('hold s12 frame for replacement audio');return}
     go(1)});
   v.addEventListener('error',()=>{const k=+v.dataset.k;dbg('error k'+k+' code '+(v.error&&v.error.code));
     if(v===V[slot]&&started&&!ended){recover('error');return}
@@ -109,10 +109,43 @@ let AC=null,MG=null,BUS=null,KIT=null,fired=new Set(),firedK=-1,firedT=-1,muted=
 const sndBtn=document.getElementById('snd');
 function sndIcon(){sndBtn.innerHTML=muted?'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="#fff"/><path d="m23 9-6 6M17 9l6 6"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>'}
 sndIcon();
+SFX.CUES.s12=[]; // replacement MOV audio is the only soundtrack on scene 14
 function audioOn(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C||!window.SFX)return;AC=new C();
     const comp=AC.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;comp.connect(AC.destination);MG=AC.createGain();MG.gain.value=muted?0:.85;MG.connect(comp);KIT=SFX.make(AC,MG);
     try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}}
-  const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0);if(AC.state!=='running')AC.resume()}catch(e){dbg('audio '+e)}}
+  const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0);if(AC.state!=='running')AC.resume();loadS12Track().catch(()=>{})}catch(e){dbg('audio '+e)}}
+// The supplied MOV is used as an audio-only replacement on the 14th scene (s12, “Griffins, assemble”).
+// Decode it into the existing AudioContext so iOS can play it after the initial user tap.
+let s12TrackBuffer=null,s12TrackLoading=null,s12TrackSource=null,s12TrackStartedAt=0,s12TrackOffset=0,s12TrackToken=0,s12VideoEnded=false;
+function loadS12Track(){
+  if(!AC)return Promise.reject(new Error('AudioContext not ready'));
+  if(s12TrackBuffer)return Promise.resolve(s12TrackBuffer);
+  if(s12TrackLoading)return s12TrackLoading;
+  s12TrackLoading=fetch('v/s12-audio.mp3').then(r=>{if(!r.ok)throw new Error('Could not load slide 14 audio');return r.arrayBuffer()})
+    .then(a=>AC.decodeAudioData(a.slice(0))).then(b=>{s12TrackBuffer=b;return b}).catch(e=>{s12TrackLoading=null;dbg('slide 14 audio '+e);if(s12VideoEnded&&ids[cur]==='s12'&&!held&&!ended){s12VideoEnded=false;go(1)}throw e});
+  return s12TrackLoading;
+}
+function stopS12Track(reset=false){
+  if(s12TrackSource){if(!reset&&AC&&s12TrackBuffer)s12TrackOffset=Math.min(s12TrackBuffer.duration,s12TrackOffset+Math.max(0,AC.currentTime-s12TrackStartedAt));
+    const old=s12TrackSource;s12TrackSource=null;old.onended=null;try{old.stop()}catch(e){}}
+  if(reset)s12TrackOffset=0;
+}
+function playS12Track(){
+  if(!AC||!MG||s12TrackSource)return;
+  const token=++s12TrackToken;
+  loadS12Track().then(buffer=>{
+    if(token!==s12TrackToken||!started||ended||held||document.hidden||ids[cur]!=='s12'||s12TrackSource)return;
+    if(s12TrackOffset>=buffer.duration-.04){s12TrackOffset=0;return;}
+    const src=AC.createBufferSource();src.buffer=buffer;src.connect(MG);s12TrackSource=src;s12TrackStartedAt=AC.currentTime;
+    src.onended=()=>{if(s12TrackSource===src){s12TrackSource=null;s12TrackOffset=0;if(s12VideoEnded&&ids[cur]==='s12'&&!held&&!ended){s12VideoEnded=false;go(1)}}};
+    src.start(0,s12TrackOffset);
+  }).catch(()=>{});
+}
+function syncS12Track(){
+  const active=started&&!ended&&!held&&!document.hidden&&ids[cur]==='s12';
+  if(active){playS12Track();return;}
+  ++s12TrackToken;stopS12Track(ended||ids[cur]!=='s12');
+}
 function newBus(){if(!AC)return;const now=AC.currentTime;if(BUS){const o=BUS;o.gain.setValueAtTime(o.gain.value,now);o.gain.linearRampToValueAtTime(0,now+.45);setTimeout(()=>{try{o.disconnect()}catch(e){}},700)}
   BUS=AC.createGain();BUS.gain.value=1;BUS.connect(MG)}
 function sfxTick(v){if(!AC||!KIT)return;const want=(!muted&&!held&&!document.hidden&&started&&!ended)?.85:0;
@@ -126,31 +159,31 @@ sndBtn.addEventListener('click',e=>{e.stopPropagation();muted=!muted;localStorag
 (function tick(){const v=V[slot],now=performance.now();sfxTick(v);
   if(started&&!ended){if(v.duration)fills[cur].style.transform=`scaleX(${Math.min(1,v.currentTime/v.duration)})`;
     if(v.currentTime!==lastT){lastT=v.currentTime;lastMove=now}
-    else if(!held&&!document.hidden&&now-lastMove>(v.readyState>=3||v.error?2200:6000)){
+    else if(!held&&!document.hidden&&!(ids[cur]==='s12'&&s12VideoEnded)&&now-lastMove>(v.readyState>=3||v.error?2200:6000)){
       if(atEnd(v)){dbg('end without event');go(1)}else recover('stuck')}}
   requestAnimationFrame(tick)})();
 // controls: tap left = back, tap right = next, hold = pause, swipe up/left = next, swipe down/right = back
 let t0=0,x0=0,y0=0,hT=0,moved=false;
 const st=document.getElementById('stage');
 st.addEventListener('pointerdown',e=>{if(!started||ended||e.target.closest('button'))return;t0=performance.now();x0=e.clientX;y0=e.clientY;moved=false;
-  hT=setTimeout(()=>{held=true;V[slot].pause();document.getElementById('pz').classList.add('on')},220)});
+  hT=setTimeout(()=>{held=true;V[slot].pause();syncS12Track();document.getElementById('pz').classList.add('on')},220)});
 st.addEventListener('pointermove',e=>{if(t0&&Math.hypot(e.clientX-x0,e.clientY-y0)>14)moved=true});
 st.addEventListener('pointerup',e=>{if(!t0)return;clearTimeout(hT);const dx=e.clientX-x0,dy=e.clientY-y0;t0=0;
-  if(held){held=false;lastMove=performance.now();document.getElementById('pz').classList.remove('on');V[slot].play();return}
+  if(held){held=false;lastMove=performance.now();document.getElementById('pz').classList.remove('on');V[slot].play();syncS12Track();return}
   if(moved&&Math.max(Math.abs(dx),Math.abs(dy))>40){if(Math.abs(dy)>Math.abs(dx))go(dy<0?1:-1);else go(dx<0?1:-1);return}
   const r=st.getBoundingClientRect();go(e.clientX-r.left<r.width/3?-1:1)});
-st.addEventListener('pointercancel',()=>{clearTimeout(hT);t0=0;if(held){held=false;V[slot].play()}});
+st.addEventListener('pointercancel',()=>{clearTimeout(hT);t0=0;if(held){held=false;V[slot].play();syncS12Track()}});
 document.addEventListener('keydown',e=>{if(!started)return;if(e.key==='ArrowRight'||e.key===' ')go(1);if(e.key==='ArrowLeft')go(-1)});
 ['gesturestart','gesturechange','gestureend','dblclick'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 // iOS ignores user-scalable=no, so stop double-tap zoom here: taps are handled by the pointer events above, which fire before touchend
 document.addEventListener('touchend',e=>{if(!e.target.closest('button,a'))e.preventDefault()},{passive:false});
 let lastTE=0;document.addEventListener('touchend',e=>{const n=performance.now();if(n-lastTE<350)e.preventDefault();lastTE=n},{passive:false});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)V[slot].pause();else if(started&&!ended&&!held){lastMove=performance.now();V[slot].play()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)V[slot].pause();else if(started&&!ended&&!held){lastMove=performance.now();V[slot].play()}syncS12Track()});
 prep(V[0],0);pump();
 document.getElementById('go').addEventListener('click',()=>{audioOn();started=true;document.getElementById('start').style.display='none';
   show(0)});
 document.getElementById('again').addEventListener('click',()=>{audioOn();firedK=-1;slot=0;show(0)});
-document.getElementById('share').addEventListener('click',async()=>{const url=location.href.split('?')[0];
+document.getElementById('share').addEventListener('click',async()=>{const url='https://pacepace10.github.io/griffin-wrapped-/v6/'.split('?')[0];
   if(navigator.share){try{await navigator.share({title:'Griffin FC · Wrapped 2026',url})}catch(e){}}
   else{window.open('https://wa.me/?text='+encodeURIComponent('Griffin FC · Wrapped 2026 '+url),'_blank')}});
 </script>
