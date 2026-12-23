@@ -68,14 +68,14 @@ const bars=document.getElementById('bars');ids.forEach(()=>{const i=document.cre
 const fills=[...bars.querySelectorAll('b')];
 // every clip is downloaded ahead (next ones first) and played from memory, so moving on never waits for the network
 const blobs={},busy={};
-function src(k){return blobs[k]||'v/'+ids[k]+'.mp4'}
+function src(k){return blobs[k]||'v/'+ids[k]+'.mp4?8'}
 function pump(){return; let k=-1;for(let i=cur;i<N;i++)if(!blobs[i]&&!busy[i]){k=i;break}
   if(k<0)for(let i=0;i<cur;i++)if(!blobs[i]&&!busy[i]){k=i;break}
   if(k<0||Object.keys(busy).length>=2)return;busy[k]=1;
-  fetch('v/'+ids[k]+'.mp4').then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{blobs[k]=URL.createObjectURL(b);
+  fetch('v/'+ids[k]+'.mp4?8').then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{blobs[k]=URL.createObjectURL(b);
     // the waiting slot switches to the in-memory copy if it isn't playing yet
     V.forEach(v=>{if(v.dataset.k==k&&v!==V[slot]){v.src=blobs[k];v.load()}})}).catch(()=>{}).finally(()=>{delete busy[k];pump()});pump()}
-function prep(v,k){if(k>=N)return;if(v.dataset.k==k&&v.getAttribute('src')===src(k))return;v.dataset.k=k;v.poster='v/'+ids[k]+'.jpg';v.src=src(k);v.load()}
+function prep(v,k){if(k>=N)return;if(v.dataset.k==k&&v.getAttribute('src')===src(k))return;v.dataset.k=k;v.poster='v/'+ids[k]+'.jpg?8';v.src=src(k);v.load()}
 function show(k){V.forEach(x=>x.__e=0);cur=k;if(ids[k]==='s12')s12VideoEnded=false;ended=false;shownAt=performance.now();lastT=-1;lastMove=shownAt;tries=0;dbg('show '+k+' slot '+slot+(blobs[k]?' blob':' net'));document.getElementById('load').classList.remove('on');document.getElementById('end').classList.remove('on');
   const v=V[slot],o=V[1-slot];if(v.dataset.k!=k)prep(v,k);else if(v.error)fromNet(v,k);
   v.currentTime=0;const p=v.play();if(p&&p.catch)p.catch(()=>{});v.classList.add('on');o.classList.remove('on');o.pause();
