@@ -61,7 +61,7 @@ body{position:fixed;inset:0;overflow:hidden;touch-action:none;overscroll-behavio
   <div id="start"><img src="crest.png" alt=""><h1>Griffin FC<span>Wrapped 2026</span></h1><button class="btn" id="go">Tap to kick off</button><div class="hint">Sound on · tap to go on · hold to pause</div></div>
   <div id="end"><h2>That's full time</h2><button class="btn" id="again">Watch again</button><button class="btn ghost" id="share">Send to the group</button><p class="cr">Crowd and drum recordings: <a href="credits.txt" target="_blank" rel="noopener">paulw2k, Quistard, FoolBoyMedia and zemidlo</a> on Freesound</p></div>
 </div></div>
-<script src="sfx.js?1"></script>
+<script src="sfx.js?2"></script>
 <script>
 const ids=['s01','s02','s03','s04','s05','s06','s07','s08','s09','s10','s11','xmas','var','s12','baby','pm','apps','poty','boot','s14'],N=ids.length;
 const V=[document.getElementById('va'),document.getElementById('vb')];let cur=0,slot=0,started=false,held=false,ended=false;let shownAt=0,lastT=-1,lastMove=0,tries=0;
@@ -71,14 +71,14 @@ const bars=document.getElementById('bars');ids.forEach(()=>{const i=document.cre
 const fills=[...bars.querySelectorAll('b')];
 // every clip is downloaded ahead (next ones first) and played from memory, so moving on never waits for the network
 const blobs={},busy={};
-function src(k){return blobs[k]||'v/'+ids[k]+'.mp4?2'}
+function src(k){return blobs[k]||'v/'+ids[k]+'.mp4?3'}
 function pump(){return; let k=-1;for(let i=cur;i<N;i++)if(!blobs[i]&&!busy[i]){k=i;break}
   if(k<0)for(let i=0;i<cur;i++)if(!blobs[i]&&!busy[i]){k=i;break}
   if(k<0||Object.keys(busy).length>=2)return;busy[k]=1;
-  fetch('v/'+ids[k]+'.mp4?2').then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{blobs[k]=URL.createObjectURL(b);
+  fetch('v/'+ids[k]+'.mp4?3').then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{blobs[k]=URL.createObjectURL(b);
     // the waiting slot switches to the in-memory copy if it isn't playing yet
     V.forEach(v=>{if(v.dataset.k==k&&v!==V[slot]){v.src=blobs[k];v.load()}})}).catch(()=>{}).finally(()=>{delete busy[k];pump()});pump()}
-function prep(v,k){if(k>=N)return;if(v.dataset.k==k&&v.getAttribute('src')===src(k))return;v.dataset.k=k;v.poster='v/'+ids[k]+'.jpg?2';v.src=src(k);v.load()}
+function prep(v,k){if(k>=N)return;if(v.dataset.k==k&&v.getAttribute('src')===src(k))return;v.dataset.k=k;v.poster='v/'+ids[k]+'.jpg?3';v.src=src(k);v.load()}
 function show(k){V.forEach(x=>x.__e=0);cur=k;ended=false;shownAt=performance.now();lastT=-1;lastMove=shownAt;tries=0;dbg('show '+k+' slot '+slot+(blobs[k]?' blob':' net'));document.getElementById('load').classList.remove('on');document.getElementById('end').classList.remove('on');
   const v=V[slot],o=V[1-slot];if(v.dataset.k!=k)prep(v,k);else if(v.error)fromNet(v,k);
   if(KIT&&KIT.need){KIT.need(ids[k]);KIT.need(ids[k+1])}v.currentTime=0;const p=v.play();if(p&&p.catch)p.catch(()=>{});v.classList.add('on');o.classList.remove('on');o.pause();

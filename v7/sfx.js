@@ -119,9 +119,9 @@ const AW=(id,big)=>[[.05,'curtain'],[1.65,'thud',.4],[.9,'crowd','drum',.95,5.5]
   ...(big?[[4.12,'roar',3.3,.45]]:[]),[4.2,'crackle',1.5,.16],[4.5,'cameras',2.6,8],[4.5,'sparkle',.06]];
 const CUES={
   s01:[[0,'music','s01',.62],[0,'crowd','bed',.2,8,1,.8],[.35,'clunk'],[.75,'clunk'],[1.15,'clunk'],[1.5,'clunk'],[2.05,'thud',1],[2.67,'thud',.55],[2.98,'thud',.3],[3.12,'whoosh',.4,.35],[3.5,'boom',.6],[3.5,'sparkle',.08],[4.0,'whistle',.5,.2]],
-  s02:[[0,'music','s02',.55],[.3,'chalk',.2],[.5,'count',1.6,44,.06],[2.1,'thud',.6],[2.12,'sparkle',.06],...[...'WWLWLWDDDLLWLWLLWWLLWLLWWWWLWWLLLLLLLLLWLDLW'].map((c,i)=>[2.5+i*.045,'tick',c==='W'?1760:c==='D'?1318.5:880,.07])],
+  s02:[[0,'music','s02',.55],[.3,'chalk',.2],[.8,'chalk',.15],[1.3,'chalk',.12],[3.84,'seat',.22],[3.99,'seat',.22],[4.14,'seat',.18],[4.29,'seat',.18],[4.5,'chalk',.2],[5.5,'zip',.08,.9],[.5,'count',1.6,44,.06],[2.1,'thud',.6],[2.12,'sparkle',.06],...[...'WWLWLWDDDLLWLWLLWWLLWLLWWWWLWWLLLLLLLLLWLDLW'].map((c,i)=>[2.5+i*.045,'tick',c==='W'?1760:c==='D'?1318.5:880,.07])],
   s03:[[0,'music','s03',.58],[.75,'whoosh',.4,.3],[1.1,'whoosh',.4,.3],[1.45,'whoosh',.4,.3],[1.0,'count',1.1,17,.05],[1.7,'count',1.1,23,.05]],
-  s04:[[0,'music','s04',.6],[.5,'seat'],[.7,'ratchet',.7,8,1,.14],[3.0,'seat',.4],[3.4,'ratchet',1.1,14,1,.12],[6.2,'seat',.4],[6.6,'ratchet',.35,8,-1,.14],[6.93,'thud',.6],[7.25,'thud',.35],[7.45,'thud',.2]],
+  s04:[[0,'music','s04',.6],[.5,'seat'],[.7,'ratchet',.7,8,1,.14],[2.78,'thud',.18],[2.85,'thud',.22],[2.92,'thud',.26],[3.0,'thud',.3],[3.05,'zip',.12,.4],[3.45,'seat',.4],[3.5,'ratchet',1.1,14,1,.12],[6.2,'seat',.4],[6.6,'ratchet',.35,8,-1,.14],[6.93,'thud',.6],[7.25,'thud',.35],[7.45,'thud',.2]],
   s05:[[0,'music','s05',.52],[.35,'keepy'],[1.55,'kick'],[1.82,'swish',.55],[1.84,'thud',.4],[3.1,'kick'],[3.37,'swish',.55],[3.39,'thud',.4],[4.65,'kick'],[4.92,'swish',.55],[4.95,'roar',3.6,.6],[5.1,'cameras',3,9]],
   s06:[[0,'music','s06',.6],[.15,'whoosh',.6,.35],[.1,'cameras',1.8,10],[2.2,'count',1.4,32,.05],[3.55,'sparkle',.09],[4.4,'camera'],[5.6,'camera'],[6.8,'camera']],
   s07:[[0,'music','s07',.6],[.3,'vhs'],[1.0,'beep',880,.08],[2.4,'steps',9,.18,.3],[4.0,'thud',.4],[4.25,'slowmo'],[5.6,'kick',.8],[8.55,'stamp'],[8.7,'trombone']],
@@ -131,7 +131,7 @@ const CUES={
   s10:[[0,'music','s10',.62],[.35,'cloth',.25],[.95,'whoosh',.85,.35],[1.8,'boom',.5],[1.82,'thud',.4],[3.0,'stamp',.4],[3.0,'sparkle',.08],[4.2,'cloth',.2]],
   s11:[[0,'music','s11',.62],[0,'staticn',5.2,.018],[1.0,'thunder',.7,3],[3.4,'thunder',.6,2],...[0,1,2,3,4,5].map(i=>[.8+i*.32+.2,'thud',.6]),[5.2,'riser',.4,.2],[5.6,'boom',.4],[5.8,'pop',.3],[8.0,'stamp',.6],[8.02,'crackle',1,.14]],
   xmas:[[0,'crowd','xmas',.8,9.4],...[0,1,2].flatMap(i=>{const t=1.4+i*.75;return [[t-.25,'rustle',.25,.18],[t,'sparkle',.07]]}),[5.3,'stamp',.35]],
-  var:[[0,'music','var',.58],[.05,'whoosh',.7,.25],[.6,'staticn',.3,.05],[.6,'beep',1200,.06],[.9,'ratchet',.9,12,1,.08],[3.2,'paper',.3],[5.0,'buzzer',.1],[5.0,'staticn',.4,.07],[5.4,'stamp']],
+  var:[[0,'music','var',.58],[.05,'whoosh',.7,.25],[.6,'staticn',.3,.05],[.6,'beep',1200,.06],[.9,'ratchet',.9,12,1,.08],[3.2,'paper',.3],[5.0,'buzzer',.1],[5.0,'staticn',.4,.07],[5.4,'stamp'],[5.98,'staticn',.3,.08],[6.35,'timp',.35]],
   s12:[[0,'crowd','theme',.85,9]],
   baby:[[0,'music','baby',.6],[1.6,'sparkle',.08],[2.9,'stamp',.5],[5.7,'sparkle',.05]],
   pm:AW('pm'),apps:AW('apps'),poty:AW('poty'),boot:AW('boot',true),
