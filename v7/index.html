@@ -62,17 +62,19 @@ body{position:fixed;inset:0;overflow:hidden;touch-action:none;overscroll-behavio
   <div id="end"><h2>That's full time</h2><button class="btn" id="again">Watch again</button><button class="btn ghost" id="share">Send to the group</button><p class="cr">Crowd and drum recordings: <a href="credits.txt" target="_blank" rel="noopener">paulw2k, Quistard, FoolBoyMedia and zemidlo</a> on Freesound</p></div>
 </div></div>
 <script src="sfx.js?2"></script>
+<script src="dodge.js?1"></script>
 <script>
-const ids=['s01','s02','s03','s04','s05','s06','s07','s08','s09','s10','s11','xmas','var','s12','baby','pm','apps','poty','boot','s14'],N=ids.length;
+const ids=['s01','s02','s03','s04','s05','dodge','s06','s07','s08','s09','s10','s11','xmas','var','s12','baby','pm','apps','poty','boot','s14'],N=ids.length,GAME=ids.indexOf('dodge');   // GAME is the one slide that is played, not a clip
 const V=[document.getElementById('va'),document.getElementById('vb')];let cur=0,slot=0,started=false,held=false,ended=false;let shownAt=0,lastT=-1,lastMove=0,tries=0;
 const DBG=/[?&]debug/.test(location.search),dbgEl=DBG?Object.assign(document.body.appendChild(document.createElement('pre')),{style:'position:fixed;left:4px;bottom:4px;z-index:99;font:10px monospace;color:#0f0;background:#000a;margin:0;padding:4px;pointer-events:none;max-width:96vw;white-space:pre-wrap'}):null,dbgL=[];
 function dbg(m){if(!DBG)return;dbgL.push((performance.now()/1000).toFixed(1)+' '+m);if(dbgL.length>14)dbgL.shift();dbgEl.textContent=dbgL.join('\n')}
 const bars=document.getElementById('bars');ids.forEach(()=>{const i=document.createElement('i');i.appendChild(document.createElement('b'));bars.appendChild(i)});
 const fills=[...bars.querySelectorAll('b')];
 // every clip is downloaded ahead, next one first, starting while the first screen is up, and played from memory
-const VER='?4',blobs={},busy={},fails={};
+const VER='?4',blobs={[GAME]:'game'},busy={},fails={};
 let hevcOK=false,HV=(()=>{try{return !/[?&]h264/.test(location.search)&&!!V[0].canPlayType('video/mp4; codecs="hvc1.1.6.L123.B0"')}catch(e){return false}})();
 function url(k){return(HV?'h/':'v/')+ids[k]+'.mp4'+VER}
+function nextClip(k){return k+1===GAME?k+2:k+1}
 function src(k){return blobs[k]||url(k)}
 function get(k){const c=new AbortController(),b=busy[k]={c,p:0,t:performance.now()};
   fetch(url(k),{signal:c.signal}).then(async r=>{if(!r.ok)throw 0;const tot=+r.headers.get('content-length')||0;if(!r.body||!r.body.getReader)return r.blob();
@@ -81,7 +83,7 @@ function get(k){const c=new AbortController(),b=busy[k]={c,p:0,t:performance.now
   .finally(()=>{if(busy[k]!==b)return;delete busy[k];
     if(k===cur&&V[slot].dataset.wait==k){delete V[slot].dataset.wait;start(k)}
     else if(!started&&k===0&&blobs[0]&&!inHand(V[0],3))prep(V[0],0);
-    else if(k===cur+1&&blobs[k]&&!(started&&inHand(V[1-slot],3)&&V[1-slot].dataset.k==k))prep(V[1-slot],k);
+    else if(k===nextClip(cur)&&blobs[k]&&!(started&&inHand(V[1-slot],3)&&V[1-slot].dataset.k==k))prep(V[1-slot],k);
     setTimeout(pump,fails[k]?900:0)})}
 function drop(k){const x=busy[k];if(x){delete busy[k];x.c.abort()}}
 // seconds a part-downloaded clip still needs
@@ -90,7 +92,7 @@ function inHand(v,s){const b=v.buffered,e=b.length?b.end(b.length-1):0;return v.
 // is the hidden player still pulling data in? (iPhones often stop, or never start, until a clip plays)
 function pulling(v){const b=v.buffered,e=b.length?b.end(b.length-1):0,n=performance.now(),id=v.dataset.k+'|'+e;if(v.__id!==id){v.__id=id;v.__at=n}return n-v.__at<1000}
 // order: the playing slide, then a head start on the next one (streamed in the hidden player), then whole clips for the ones after
-function pump(){clearTimeout(pump.t);const later=()=>{pump.t=setTimeout(pump,250)},n=started?cur+1:0,since=performance.now()-shownAt,o=V[1-slot];let from=n;
+function pump(){clearTimeout(pump.t);const later=()=>{pump.t=setTimeout(pump,250)},n=started?nextClip(cur):0,since=performance.now()-shownAt,o=V[1-slot];let from=n;
   if(started&&!ended){
     if(n<N&&!blobs[n]){if(busy[n]&&left(n)>1.2&&busy[n].p<.7)drop(n);if(!busy[n])prep(o,n)}
     if(since<6000&&!blobs[cur]&&!inHand(V[slot],3)){later();return}
@@ -100,20 +102,25 @@ function pump(){clearTimeout(pump.t);const later=()=>{pump.t=setTimeout(pump,250
   // one at a time until the next two are in, then two at a time
   const max=(blobs[from]||from>=N)?2:1;
   for(const k of order){if(Object.keys(busy).length>=max)return;if(!blobs[k]&&!busy[k]&&(fails[k]||0)<4)get(k)}}
-function prep(v,k){if(k>=N)return;v.poster='v/'+ids[k]+'.jpg'+VER;if(v.dataset.k==k&&v.getAttribute('src')===src(k))return;v.dataset.k=k;v.src=src(k);v.load()}
+function prep(v,k){if(k===GAME)k++;if(k>=N)return;v.poster='v/'+ids[k]+'.jpg'+VER;if(v.dataset.k==k&&v.getAttribute('src')===src(k))return;v.dataset.k=k;v.src=src(k);v.load()}
 // start slide k in the current player. A clip that is nearly here is waited for instead of being fetched twice
 function start(k){const v=V[slot];if(v.dataset.k!=k||v.error||(blobs[k]&&v.getAttribute('src')!==blobs[k]&&v.readyState<3))prep(v,k);
   try{v.currentTime=0}catch(e){}const p=v.play();if(p&&p.catch)p.catch(()=>{});lastMove=performance.now()}
-ids.forEach((id,i)=>setTimeout(()=>{const im=new Image();im.src='v/'+id+'.jpg'+VER},400+i*120));
+ids.forEach((id,i)=>i===GAME||setTimeout(()=>{const im=new Image();im.src='v/'+id+'.jpg'+VER},400+i*120));
 function show(k){V.forEach(x=>x.__e=0);cur=k;ended=false;shownAt=performance.now();lastT=-1;lastMove=shownAt;tries=0;dbg('show '+k+' slot '+slot+(blobs[k]?' blob':' net'));document.getElementById('load').classList.remove('on');document.getElementById('end').classList.remove('on');
   const v=V[slot],o=V[1-slot];V.forEach(x=>{delete x.dataset.wait});
   if(KIT&&KIT.need){KIT.need(ids[k]);KIT.need(ids[k+1]);KIT.need(ids[k+2])}
+  if(k>=GAME-2&&k<=GAME+1)DODGE.load();else DODGE.drop();
+  if(k===GAME){V.forEach(x=>{x.pause();x.classList.remove('on')});prep(v.dataset.k==k+1?v:o,k+1);newBus();
+    DODGE.enter({next:()=>go(1),held:()=>held,bar:f=>{fills[GAME].style.transform=`scaleX(${Math.min(1,f)})`}});
+    fills.forEach((f,i)=>f.style.transform=`scaleX(${i<k?1:0})`);pump();return}
+  DODGE.leave();
   if(!blobs[k]&&v.dataset.k!=k&&busy[k]&&left(k)<.4){v.pause();v.removeAttribute('src');v.dataset.k=-1;v.poster='v/'+ids[k]+'.jpg'+VER;v.load();v.dataset.wait=k;setTimeout(()=>{if(cur===k&&v.dataset.wait==k)document.getElementById('load').classList.add('on')},500);
     setTimeout(()=>{if(cur===k&&v.dataset.wait==k){delete v.dataset.wait;drop(k);start(k);pump()}},9000)}
   else{if(!blobs[k])drop(k);start(k)}
   v.classList.add('on');o.classList.remove('on');o.pause();
   fills.forEach((f,i)=>f.style.transform=`scaleX(${i<k?1:0})`);
-  if(blobs[k+1])prep(o,k+1);pump()}
+  if(blobs[nextClip(k)])prep(o,k+1);pump()}
 function go(d){const k=cur+d;if(k<0){V[slot].currentTime=0;V[slot].play();return}
   if(k>=N){finish();return}
   slot=(V[1-slot].dataset.k==k)?1-slot:slot;show(k)}
@@ -121,7 +128,7 @@ function finish(){ended=true;fills.forEach(f=>f.style.transform='scaleX(1)');doc
 // a clip only moves the story on when it has really reached its end; anything else (a bad 'ended', a stall, a decode error) is retried
 function atEnd(v){return isFinite(v.duration)&&v.duration>0&&v.currentTime>=v.duration-0.35}
 function fromNet(v,k){if(blobs[k]){try{URL.revokeObjectURL(blobs[k])}catch(e){}delete blobs[k]}v.removeAttribute('src');v.load();v.dataset.k=k;v.src=url(k);v.load()}
-function recover(why){const v=V[slot];tries++;dbg('recover '+cur+' '+why+' try '+tries);
+function recover(why){if(cur===GAME)return;const v=V[slot];tries++;dbg('recover '+cur+' '+why+' try '+tries);
   if(tries>3){go(1);return}
   const t=(isFinite(v.currentTime)&&!v.error)?v.currentTime:0;
   if(v.error||tries>1){fromNet(v,cur);if(t>0.2)v.addEventListener('loadedmetadata',()=>{try{v.currentTime=t}catch(e){}},{once:true})}
@@ -131,7 +138,7 @@ V.forEach(v=>{v.addEventListener('ended',()=>{dbg('ended k'+v.dataset.k+' t'+v.c
     if(performance.now()-shownAt<800||!atEnd(v)){recover('early end');return}
     go(1)});
   v.addEventListener('error',()=>{const k=+v.dataset.k;if(!v.getAttribute('src')||k<0)return;dbg('error k'+k+' code '+(v.error&&v.error.code));
-    if(HV&&!hevcOK&&v.error&&v.error.code>=3){HV=false;dbg('H.264 from here');Object.keys(busy).forEach(drop);Object.keys(blobs).forEach(x=>{if(+x!==cur)delete blobs[x]});if(blobs[k])delete blobs[k];if(v===V[slot]&&started&&!ended){fromNet(v,k);const p=v.play();if(p&&p.catch)p.catch(()=>{})}else delete v.dataset.k;pump();return}
+    if(HV&&!hevcOK&&v.error&&v.error.code>=3){HV=false;dbg('H.264 from here');Object.keys(busy).forEach(drop);Object.keys(blobs).forEach(x=>{if(+x!==cur&&+x!==GAME)delete blobs[x]});if(blobs[k])delete blobs[k];if(v===V[slot]&&started&&!ended){fromNet(v,k);const p=v.play();if(p&&p.catch)p.catch(()=>{})}else delete v.dataset.k;pump();return}
     if(v===V[slot]&&started&&!ended){recover('error');return}
     if(!isNaN(k)&&(v.__e=(v.__e||0)+1)<3)fromNet(v,k)});
   v.addEventListener('waiting',()=>{if(v!==V[slot])return;clearTimeout(v.__w);v.__w=setTimeout(()=>{if(v===V[slot]&&v.readyState<3)document.getElementById('load').classList.add('on')},450)});
@@ -149,16 +156,16 @@ function audioOn(){try{if(!AC){const C=window.AudioContext||window.webkitAudioCo
   const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0);if(AC.state!=='running')AC.resume()}catch(e){dbg('audio '+e)}}
 function newBus(){if(!AC)return;const now=AC.currentTime;if(BUS){const o=BUS;o.gain.setValueAtTime(o.gain.value,now);o.gain.linearRampToValueAtTime(0,now+.45);o.dry.gain.setValueAtTime(1,now);o.dry.gain.linearRampToValueAtTime(0,now+.45);setTimeout(()=>{try{o.disconnect()}catch(e){}},700)}
   BUS=AC.createGain();BUS.gain.value=1;BUS.connect(MG);BUS.dry=AC.createGain();BUS.dry.connect(MG);if(ids[cur]!=='xmas'&&ids[cur]!=='s12'&&ids[cur]!=='s08'){if(!ECHO)ECHO=SFX.echo(AC,MG);BUS.connect(ECHO)}}
-function sfxTick(v){if(!AC||!KIT)return;const want=(!muted&&!held&&!document.hidden&&started&&!ended)?.85:0;
+function sfxTick(v){if(cur===GAME)v=null;if(!AC||!KIT)return;const want=(!muted&&!held&&!document.hidden&&started&&!ended)?.85:0;
   if(Math.abs(MG.gain.value-want)>.01){MG.gain.cancelScheduledValues(AC.currentTime);MG.gain.setTargetAtTime(want,AC.currentTime,.03)}
-  if(!started||ended||held||v.paused||v.readyState<3)return;
+  if(!v||!started||ended||held||v.paused||v.readyState<3)return;
   const vt=v.currentTime;if(firedK!==cur||vt<firedT-.3){newBus();fired=new Set();firedK=cur}
   firedT=vt;const list=SFX.CUES[ids[cur]]||[];
   list.forEach((c,i)=>{if(fired.has(i)||c[0]>vt+.08)return;fired.add(i);if(c[0]<vt-.25)return;
     const at=AC.currentTime+Math.max(0,c[0]-vt);try{KIT[c[1]](at,BUS,...c.slice(2))}catch(e){dbg('sfx '+c[1]+' '+e)}})}
 sndBtn.addEventListener('click',e=>{e.stopPropagation();muted=!muted;localStorage.setItem('gw-mute',muted?'1':'0');sndIcon();audioOn()});
 (function tick(){const v=V[slot],now=performance.now();sfxTick(v);
-  if(started&&!ended){if(v.duration)fills[cur].style.transform=`scaleX(${Math.min(1,v.currentTime/v.duration)})`;
+  if(started&&!ended&&cur!==GAME){if(v.duration)fills[cur].style.transform=`scaleX(${Math.min(1,v.currentTime/v.duration)})`;
     if(v.currentTime!==lastT){lastT=v.currentTime;lastMove=now}
     else if(!held&&!document.hidden&&v.dataset.wait===undefined&&now-lastMove>(v.readyState>=3||v.error?2200:6000)){
       if(atEnd(v)){dbg('end without event');go(1)}else recover('stuck')}}
@@ -167,20 +174,20 @@ sndBtn.addEventListener('click',e=>{e.stopPropagation();muted=!muted;localStorag
 let t0=0,x0=0,y0=0,hT=0,moved=false;
 const st=document.getElementById('stage');
 st.addEventListener('pointerdown',e=>{if(!started||ended||e.target.closest('button'))return;t0=performance.now();x0=e.clientX;y0=e.clientY;moved=false;
-  hT=setTimeout(()=>{held=true;V[slot].pause();document.getElementById('pz').classList.add('on')},220)});
+  hT=setTimeout(()=>{held=true;if(cur!==GAME)V[slot].pause();document.getElementById('pz').classList.add('on')},220)});
 st.addEventListener('pointermove',e=>{if(t0&&Math.hypot(e.clientX-x0,e.clientY-y0)>14)moved=true});
 st.addEventListener('pointerup',e=>{if(!t0)return;clearTimeout(hT);const dx=e.clientX-x0,dy=e.clientY-y0;t0=0;
-  if(held){held=false;lastMove=performance.now();document.getElementById('pz').classList.remove('on');V[slot].play();return}
+  if(held){held=false;lastMove=performance.now();document.getElementById('pz').classList.remove('on');if(cur!==GAME)V[slot].play();return}
   if(moved&&Math.max(Math.abs(dx),Math.abs(dy))>40){if(Math.abs(dy)>Math.abs(dx))go(dy<0?1:-1);else go(dx<0?1:-1);return}
   const r=st.getBoundingClientRect();go(e.clientX-r.left<r.width/3?-1:1)});
-st.addEventListener('pointercancel',()=>{clearTimeout(hT);t0=0;if(held){held=false;V[slot].play()}});
-document.addEventListener('keydown',e=>{if(!started)return;if(e.key==='ArrowRight'||e.key===' ')go(1);if(e.key==='ArrowLeft')go(-1)});
+st.addEventListener('pointercancel',()=>{clearTimeout(hT);t0=0;if(held){held=false;document.getElementById('pz').classList.remove('on');if(cur!==GAME)V[slot].play()}});
+document.addEventListener('keydown',e=>{if(!started||DODGE.playing)return;if(e.key==='ArrowRight'||e.key===' ')go(1);if(e.key==='ArrowLeft')go(-1)});
 ['gesturestart','gesturechange','gestureend','dblclick'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 // iOS ignores user-scalable=no, so stop double-tap zoom here: taps are handled by the pointer events above, which fire before touchend
 document.addEventListener('touchend',e=>{if(!e.target.closest('button,a'))e.preventDefault()},{passive:false});
 let lastTE=0;document.addEventListener('touchend',e=>{const n=performance.now();if(n-lastTE<350)e.preventDefault();lastTE=n},{passive:false});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)V[slot].pause();else if(started&&!ended&&!held){lastMove=performance.now();V[slot].play()}});
-pump();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)V[slot].pause();else if(started&&!ended&&!held&&cur!==GAME){lastMove=performance.now();V[slot].play()}});
+DODGE.build(document.getElementById('stage'));pump();
 document.getElementById('go').addEventListener('click',()=>{audioOn();V[1].load();started=true;document.getElementById('start').style.display='none';
   show(0)});
 document.getElementById('again').addEventListener('click',()=>{audioOn();firedK=-1;slot=0;show(0)});
