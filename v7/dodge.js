@@ -33,7 +33,7 @@ let t=0,next=0,lives=3,aura=0,run=0,dodged=0,close=0,coins=0,shake=0,flash=0,cf=
 const cool=()=>run>=8;
 const snd=(name,...a)=>{try{if(AC&&KIT&&BUS)KIT[name](AC.currentTime+.01,BUS,...a)}catch(e){}};
 const grab=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return createImageBitmap(await r.blob())};
-function load(){if(IMG||loading)return loading;const p=Promise.all(['man','crowd','bits','plate'].map(k=>grab('d/'+k+(k==='plate'?'.jpg?1':'.webp?1')))).then(a=>{
+function load(){if(IMG||loading)return loading;const p=Promise.all(['man','crowd','bits','plate'].map(k=>grab('d/'+k+(k==='plate'?'.jpg?1':k==='man'?'.webp?2':'.webp?1')))).then(a=>{
     if(loading!==p){a.forEach(b=>b.close());return}
     IMG={man:a[0],crowd:a[1],bits:a[2],plate:a[3]};loading=null;if(on){paintBg(true);ui.go.textContent='Play'}}).catch(()=>{if(loading===p){loading=null;setTimeout(()=>{if(on)load()},1200)}});
   return loading=p}
