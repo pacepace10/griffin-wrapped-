@@ -71,7 +71,7 @@ function dbg(m){if(!DBG)return;dbgL.push((performance.now()/1000).toFixed(1)+' '
 const bars=document.getElementById('bars');ids.forEach(()=>{const i=document.createElement('i');i.appendChild(document.createElement('b'));bars.appendChild(i)});
 const fills=[...bars.querySelectorAll('b')];
 // every clip is downloaded ahead, next one first, starting while the first screen is up, and played from memory
-const VER='?12',blobs={[GAME]:'game'},busy={},fails={};
+const VER='?13',blobs={[GAME]:'game'},busy={},fails={};
 let hevcOK=false,HV=(()=>{try{return !/[?&]h264/.test(location.search)&&!!V[0].canPlayType('video/mp4; codecs="hvc1.1.6.L123.B0"')}catch(e){return false}})();
 function url(k){return(HV?'h/':'v/')+ids[k]+'.mp4'+VER}
 function nextClip(k){return k+1===GAME?k+2:k+1}
