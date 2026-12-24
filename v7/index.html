@@ -61,7 +61,7 @@ body{position:fixed;inset:0;overflow:hidden;touch-action:none;overscroll-behavio
   <div id="start"><img src="crest.png" alt=""><h1>Griffin FC<span>Wrapped 2026</span></h1><button class="btn" id="go">Tap to kick off</button><div class="hint">Sound on · tap to go on · hold to pause</div></div>
   <div id="end"><h2>That's full time</h2><button class="btn" id="again">Watch again</button><button class="btn ghost" id="share">Send to the group</button><p class="cr">Crowd and drum recordings: <a href="credits.txt" target="_blank" rel="noopener">paulw2k, Quistard, FoolBoyMedia and zemidlo</a> on Freesound</p></div>
 </div></div>
-<script src="sfx.js?4"></script>
+<script src="sfx.js?5"></script>
 <script src="dodge.js?2"></script>
 <script>
 const ids=['s01','s02','s03','s04','s05','dodge','s06','s07','s08','s09','s10','s11','xmas','var','s12','baby','pm','apps','poty','boot','s14'],N=ids.length,GAME=ids.indexOf('dodge');   // GAME is the one slide that is played, not a clip
@@ -71,7 +71,7 @@ function dbg(m){if(!DBG)return;dbgL.push((performance.now()/1000).toFixed(1)+' '
 const bars=document.getElementById('bars');ids.forEach(()=>{const i=document.createElement('i');i.appendChild(document.createElement('b'));bars.appendChild(i)});
 const fills=[...bars.querySelectorAll('b')];
 // every clip is downloaded ahead, next one first, starting while the first screen is up, and played from memory
-const VER='?10',blobs={[GAME]:'game'},busy={},fails={};
+const VER='?11',blobs={[GAME]:'game'},busy={},fails={};
 let hevcOK=false,HV=(()=>{try{return !/[?&]h264/.test(location.search)&&!!V[0].canPlayType('video/mp4; codecs="hvc1.1.6.L123.B0"')}catch(e){return false}})();
 function url(k){return(HV?'h/':'v/')+ids[k]+'.mp4'+VER}
 function nextClip(k){return k+1===GAME?k+2:k+1}
