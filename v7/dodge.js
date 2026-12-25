@@ -51,7 +51,7 @@ function build(stage){$('style','',document.head).textContent=css;el=$('div','',
   const tap=(b,f)=>{b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();f()})};
   tap(ui.go,begin);tap(ui.again,begin);[ui.no,ui.next,ui.skip].forEach(b=>tap(b,()=>cbk.next()));
   const at=e=>{const r=el.getBoundingClientRect();P.tx=Math.max(150,Math.min(930,(e.clientX-r.left)/r.width*W))};
-  el.addEventListener('pointerdown',e=>{if(mode!=='play')return;e.stopPropagation();at(e);try{el.setPointerCapture(e.pointerId)}catch(_){}});
+  el.addEventListener('pointerdown',e=>{if((mode==='win'||mode==='lost')&&ui.end.classList.contains('off')){e.stopPropagation();return}if(mode!=='play')return;e.stopPropagation();at(e);try{el.setPointerCapture(e.pointerId)}catch(_){}});
   el.addEventListener('pointermove',e=>{if(mode==='play'&&(e.pointerType==='mouse'||e.buttons||e.pressure>0))at(e)});
   addEventListener('keydown',e=>{keys[e.key]=1});addEventListener('keyup',e=>{keys[e.key]=0})}
 function enter(cb){cbk=cb;on=true;mode='intro';auto=0;last=0;size();reset();load();el.className='on';ui.go.textContent=IMG?'Play':'Loading';ui.intro.classList.remove('off');ui.end.classList.add('off');if(IMG)paintBg(true);cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}

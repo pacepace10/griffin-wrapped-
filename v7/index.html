@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Griffin FC · Wrapped 2026</title>
 <meta name="theme-color" content="#0a0716">
+<meta name="color-scheme" content="dark">
 <meta property="og:title" content="Griffin FC · Wrapped 2026">
 <meta property="og:description" content="Our 2026 at Littledown. Tap through the year.">
 <meta property="og:image" content="https://pacepace10.github.io/griffin-wrapped-/v7/v/cover.jpg">
@@ -15,7 +16,7 @@ html,body{height:100%;background:#05040b;color:#fff;font-family:'Barlow Condense
 body{position:fixed;inset:0;overflow:hidden;touch-action:none;overscroll-behavior:none}
 *{touch-action:none}button,a{touch-action:manipulation}
 #app{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 60% at 50% 0%,#1d0d3a,#05040b 70%)}
-#stage{position:relative;width:min(100vw,calc(100dvh * 9 / 16));aspect-ratio:9/16;max-height:100dvh;overflow:hidden;background:#0a0716}
+#stage{position:relative;width:min(100vw,calc(100vh * 9 / 16));width:min(100vw,calc(100dvh * 9 / 16));aspect-ratio:9/16;max-height:100vh;max-height:100dvh;overflow:hidden;background:#0a0716}
 @media (min-aspect-ratio:9/16){#stage{border-radius:min(2.5vh,18px)}}
 #stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#0a0716;opacity:0}
 #stage video.on{opacity:1;animation:in .32s cubic-bezier(.2,.8,.2,1)}
@@ -62,7 +63,7 @@ body{position:fixed;inset:0;overflow:hidden;touch-action:none;overscroll-behavio
   <div id="end"><h2>That's full time</h2><button class="btn" id="again">Watch again</button><button class="btn ghost" id="share">Send to the group</button><p class="cr">Crowd and drum recordings: <a href="credits.txt" target="_blank" rel="noopener">paulw2k, Quistard, FoolBoyMedia and zemidlo</a> on Freesound</p></div>
 </div></div>
 <script src="sfx.js?5"></script>
-<script src="dodge.js?2"></script>
+<script src="dodge.js?3"></script>
 <script>
 const ids=['s01','s02','s03','s04','s05','dodge','s06','s07','s08','s09','s10','s11','xmas','var','s12','baby','pm','apps','poty','boot','s14'],N=ids.length,GAME=ids.indexOf('dodge');   // GAME is the one slide that is played, not a clip
 const V=[document.getElementById('va'),document.getElementById('vb')];let cur=0,slot=0,started=false,held=false,ended=false;let shownAt=0,lastT=-1,lastMove=0,tries=0;
@@ -71,8 +72,8 @@ function dbg(m){if(!DBG)return;dbgL.push((performance.now()/1000).toFixed(1)+' '
 const bars=document.getElementById('bars');ids.forEach(()=>{const i=document.createElement('i');i.appendChild(document.createElement('b'));bars.appendChild(i)});
 const fills=[...bars.querySelectorAll('b')];
 // every clip is downloaded ahead, next one first, starting while the first screen is up, and played from memory
-const VER='?13',blobs={[GAME]:'game'},busy={},fails={};
-let hevcOK=false,HV=(()=>{try{return !/[?&]h264/.test(location.search)&&!!V[0].canPlayType('video/mp4; codecs="hvc1.1.6.L123.B0"')}catch(e){return false}})();
+const VER='?14',blobs={[GAME]:'game'},busy={},fails={};
+let hevcOK=false,HV=(()=>{try{return !/[?&]h264/.test(location.search)&&(/iPhone|iPad|Macintosh/.test(navigator.userAgent)||/[?&]hevc/.test(location.search))&&!!V[0].canPlayType('video/mp4; codecs="hvc1.1.6.L123.B0"')}catch(e){return false}})();
 function url(k){return(HV?'h/':'v/')+ids[k]+'.mp4'+VER}
 function nextClip(k){return k+1===GAME?k+2:k+1}
 function src(k){return blobs[k]||url(k)}
@@ -174,8 +175,8 @@ sndBtn.addEventListener('click',e=>{e.stopPropagation();muted=!muted;localStorag
 let t0=0,x0=0,y0=0,hT=0,moved=false;
 const st=document.getElementById('stage');
 st.addEventListener('pointerdown',e=>{if(!started||ended||e.target.closest('button'))return;t0=performance.now();x0=e.clientX;y0=e.clientY;moved=false;
-  hT=setTimeout(()=>{held=true;if(cur!==GAME)V[slot].pause();document.getElementById('pz').classList.add('on')},220)});
-st.addEventListener('pointermove',e=>{if(t0&&Math.hypot(e.clientX-x0,e.clientY-y0)>14)moved=true});
+  hT=setTimeout(()=>{held=true;if(cur!==GAME)V[slot].pause();document.getElementById('pz').classList.add('on')},300)});
+st.addEventListener('pointermove',e=>{if(t0&&Math.hypot(e.clientX-x0,e.clientY-y0)>14){moved=true;if(!held)clearTimeout(hT)}});
 st.addEventListener('pointerup',e=>{if(!t0)return;clearTimeout(hT);const dx=e.clientX-x0,dy=e.clientY-y0;t0=0;
   if(held){held=false;lastMove=performance.now();document.getElementById('pz').classList.remove('on');if(cur!==GAME)V[slot].play();return}
   if(moved&&Math.max(Math.abs(dx),Math.abs(dy))>40){if(Math.abs(dy)>Math.abs(dx))go(dy<0?1:-1);else go(dx<0?1:-1);return}
