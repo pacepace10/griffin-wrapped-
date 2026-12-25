@@ -92,7 +92,7 @@ function make(ctx,out){
   // crowd clips; the plain synth versions above stay as a fallback until they have loaded
   const BUF={},syn={cheer:S.cheer,roar:S.roar,groan:S.groan};
   if(ctx.decodeAudioData)Object.entries(CROWD).forEach(([k,pr])=>pr.then(a=>a&&ctx.decodeAudioData(a.slice(0),d=>{BUF[k]=d},()=>{})));
-  const asked={};S.need=id=>{if(!id||asked[id]||!BEDS.includes(id))return;asked[id]=1;fetch('bed-'+id+'.mp3?1').then(r=>r.arrayBuffer()).then(a=>ctx.decodeAudioData(a,d=>{BUF['bed-'+id]=d},()=>{})).catch(()=>{asked[id]=0})};
+  const asked={};S.need=id=>{if(!id||asked[id]||!BEDS.includes(id))return;asked[id]=1;fetch('bed-'+id+'.mp3?2').then(r=>r.arrayBuffer()).then(a=>ctx.decodeAudioData(a,d=>{BUF['bed-'+id]=d},()=>{})).catch(()=>{asked[id]=0})};
   S.music=(t,b,id,v=.5)=>S.crowd(t,b.dry||b,'bed-'+id,v,99,1,.02);
   S.crowd=(t,b,name,v=1,dur,rate=1,fin=.01)=>{const d=BUF[name];if(!d)return false;const s=ctx.createBufferSource();s.buffer=d;s.playbackRate.value=rate;const len=Math.min(dur||99,d.duration/rate),g=ctx.createGain();
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+fin);g.gain.setValueAtTime(v,t+Math.max(fin,len-Math.min(.7,len*.4)));g.gain.linearRampToValueAtTime(0,t+len);s.connect(g);g.connect(b);s.start(t);s.stop(t+len+.05);return true};
@@ -114,7 +114,7 @@ function make(ctx,out){
   S.horn=(t,b,d=.35,v=.1)=>[440,554,659].forEach(f=>osc('sawtooth',f,t,d+.1,filt('lowpass',3000,.7,env(t,.012,v,.06,b,d))));
   return S}
 
-const BEDS=['s01','s02','s03','s04','s05','s06','s07','s10','s11','var','baby','pm','apps','poty','boot','s14'];
+const BEDS=['s01','s02','s03','s04','s05','s06','s07','s10','s11','gta','var','baby','pm','apps','poty','boot','s14'];
 const AW=(id,big)=>[[.05,'curtain'],[1.65,'thud',.4],[.9,'crowd','drum',.95,5.5],[2.7,'pop',.35],[2.9,'paper',.3,.25],[3.3,'zip',.1,.4],[0,'music',id,.62],
   ...(big?[[4.12,'roar',3.3,.45]]:[]),[4.2,'crackle',1.5,.16],[4.5,'cameras',2.6,8],[4.5,'sparkle',.06]];
 const CUES={
@@ -129,7 +129,8 @@ const CUES={
   s09:[[0,'crowd','bed',.8,9,1,.3],[.1,'crowd','chant',.6,2],[1.3,'flip'],[1.35,'groan',.5],[2.8,'flip'],[2.84,'cheer',1.3,.6],[3.1,'flip'],[3.25,'groan',.5],[4.5,'flip'],[4.53,'cheer',2,.65],[5.0,'flip'],[5.03,'cheer',2.4,.7],[5.1,'thud',.5],
     [6.1,'flip'],[6.15,'boom',.3],[6.12,'crowd','win',1.05,2.95],[6.2,'crowd','goal',.35,2.7,.9],[6.5,'cameras',2.3,8]],
   s10:[[0,'music','s10',.62],[.35,'cloth',.25],[.95,'whoosh',.85,.35],[1.8,'boom',.5],[1.82,'thud',.4],[2.6,'whoosh',.9,.2],[4.2,'cloth',.2],[5.75,'sparkle',.08]],
-  s11:[[0,'music','s11',.62],[0,'staticn',5.2,.018],[1.0,'thunder',.7,3],[3.4,'thunder',.6,2],...[0,1,2,3,4,5].map(i=>[.8+i*.32+.2,'thud',.6]),[5.2,'riser',.4,.2],[5.6,'boom',.4],[5.8,'pop',.3],[8.0,'stamp',.6],[8.02,'crackle',1,.14]],
+  s11:[[0,'music','s11',.62],[0,'staticn',5.9,.018],[1.0,'thunder',.7,3],[3.4,'thunder',.6,2],...[0,1,2,3,4,5].map(i=>[.8+i*.32+.2,'thud',.6])],
+  gta:[[0,'music','gta',.62],[.2,'boom',.4],[.5,'pop',.3],[2.7,'stamp',.6],[2.72,'crackle',1,.14]],
   xmas:[[0,'crowd','xmas',.8,9.4],...[0,1,2].flatMap(i=>{const t=1.4+i*.75;return [[t-.25,'rustle',.25,.18],[t,'sparkle',.07]]}),[5.3,'stamp',.35]],
   var:[[0,'music','var',.58],[.05,'whoosh',.7,.25],[.6,'staticn',.3,.05],[.6,'beep',1200,.06],[.9,'ratchet',.9,12,1,.08],[3.2,'paper',.3],[5.0,'buzzer',.1],[5.0,'staticn',.4,.07],[5.4,'stamp'],[5.98,'staticn',.3,.08],[6.35,'timp',.35]],
   s12:[[0,'crowd','theme',.85,9]],
