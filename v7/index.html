@@ -75,7 +75,7 @@ function dbg(m){if(!DBG)return;dbgL.push((performance.now()/1000).toFixed(1)+' '
 const bars=document.getElementById('bars');ids.forEach(()=>{const i=document.createElement('i');i.appendChild(document.createElement('b'));bars.appendChild(i)});
 const fills=[...bars.querySelectorAll('b')];
 // every clip is downloaded ahead, next one first, starting while the first screen is up, and played from memory
-const VER='?15',blobs={[GAME]:'game'},busy={},fails={};
+const VER='?16',blobs={[GAME]:'game'},busy={},fails={};
 let hevcOK=false,HV=(()=>{try{return !/[?&]h264/.test(location.search)&&(/iPhone|iPad|Macintosh/.test(navigator.userAgent)||/[?&]hevc/.test(location.search))&&!!V[0].canPlayType('video/mp4; codecs="hvc1.1.6.L123.B0"')}catch(e){return false}})();
 // slide lengths (s) and clip sizes (KB) in v/, h/ and l/. LOW = slow connection: the light 720p clips in l/ are used from then on
 const LEN=[8.0,8.0,7.5,10.0,9.0,8,10.0,11.5,8.5,9.0,9.0,6.2,7.2,9.5,9.5,9.0,8.0,7.5,7.5,7.5,9.0,11.0],KB={v:[3426,3298,1580,2532,6519,0,2109,3030,3868,5752,3175,4087,4038,4927,3570,3536,3017,5057,5081,5030,6133,7010],h:[1642,1326,693,1178,5043,0,997,1849,2603,3137,1414,2198,2400,2933,1983,1776,1623,2780,2797,2781,3353,4410],l:[1057,875,472,741,1577,0,642,1108,1279,1269,902,1043,1239,1485,1050,1083,884,1196,1210,1187,1468,1754]};let LOW=/[?&]low/.test(location.search);
